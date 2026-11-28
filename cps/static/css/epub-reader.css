@@ -167,3 +167,8 @@ button.reader-btn { border: 0; background: none; padding: 0; }
 .hl-hint { font-size: 11.5px; line-height: 1.3; color: var(--r-muted); }
 .hl-note { width: 300px; }
 .hl-save { flex-shrink: 0; white-space: nowrap; }
+
+/* Do not flash the cover or a 0% position during initial resume. */
+.reader--initializing #viewer,.reader--initializing #progress,.reader--initializing .arrow,.reader--initializing #divider{visibility:hidden}
+.reader--initializing #loader{display:grid!important;pointer-events:auto}
+.reader--initializing #main{cursor:progress}
