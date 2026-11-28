@@ -5,12 +5,12 @@
 <svg class="icon{% if cls %} {{ cls }}{% endif %}" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#{{ name }}"></use></svg>
 {%- endmacro %}
 
-{% macro cover_img(book, sizes='(max-width: 860px) 34vw, 180px', alt=None, original=False) -%}
+{% macro cover_img(book, sizes='(max-width: 860px) 34vw, 180px', alt=None, original=False, eager=False) -%}
 {%- set mode = 'original' if original else current_user|cover_quality -%}
 {%- set srcset = book|get_cover_srcset(mode) -%}
-<img{% if srcset %} srcset="{{ srcset }}" sizes="auto, {{ sizes }}"{% endif %}
+<img{% if srcset %} srcset="{{ srcset }}" sizes="{% if not eager %}auto, {% endif %}{{ sizes }}"{% endif %}
      src="{{ url_for('web.get_cover', book_id=book.id, resolution='og', c=book|last_modified) }}"
-     alt="{{ alt if alt is not none else book.title }}" loading="lazy" decoding="async">
+     alt="{{ alt if alt is not none else book.title }}" loading="{{ 'eager' if eager else 'lazy' }}" decoding="async"{% if eager %} fetchpriority="high"{% endif %}>
 {%- endmacro %}
 
 {% macro stars(rating) -%}
@@ -35,10 +35,10 @@
 {%- endmacro %}
 
 {#- One book in a grid. `book` is a db.Books row; `read` marks it finished. -#}
-{% macro book_card(book, read=False, show_series=True, series_link=True, progress=None, extra_badge=None) -%}
+{% macro book_card(book, read=False, show_series=True, series_link=True, progress=None, extra_badge=None, cover_sizes='(max-width: 860px) 34vw, 180px') -%}
 <article class="book-card">
   <a class="cover" href="{{ url_for('web.show_book', book_id=book.id) }}" aria-label="{{ book.title }}" tabindex="-1">
-    {{ cover_img(book, alt='') }}
+    {{ cover_img(book, sizes=cover_sizes, alt='') }}
     {%- if read or extra_badge %}
     <span class="cover-badges">
       {%- if read %}<span class="cover-badge cover-badge--read" role="img" aria-label="{{ _('Read') }}">{{ icon('check') }}</span>{% else %}<span></span>{% endif -%}
@@ -63,7 +63,7 @@
 {% macro entries_grid(entries, page='', series_link=True) -%}
 <div class="book-grid">
   {%- for entry in entries %}
-  {{ book_card(entry.Books, read=(entry[2] == True), series_link=series_link and page != 'series') }}
+  {{ book_card(entry.Books, read=(entry[2] == True), series_link=series_link and page != 'series', cover_sizes='(max-width: 860px) 34vw, (max-width: 1150px) 22vw, 250px') }}
   {%- endfor %}
 </div>
 {%- endmacro %}
