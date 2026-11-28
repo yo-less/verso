@@ -36,6 +36,22 @@ var reader;
         }
     }
     var i18n = calibre.i18n || {};
+    reader.showStartupError = function(error) {
+        showReaderError(i18n.load_failed || "Unable to display this EPUB content.", error);
+    };
+    // The startup controller handles an invalid saved CFI with a percentage
+    // fallback. Do not replace the viewer on an intermediate display error.
+    function renditionError(error) {
+        if (document.body.classList.contains("reader--initializing")) return;
+        reader.showStartupError(error);
+    }
+    document.addEventListener("keydown", function(event) {
+        if (document.body.classList.contains("reader--initializing") &&
+            ["ArrowLeft", "ArrowRight", "PageUp", "PageDown"].includes(event.key)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
 
     if (reader && reader.book && typeof reader.book.on === 'function') {
         reader.book.on("openFailed", function(error) {
@@ -48,10 +64,10 @@ var reader;
 
     if (reader && reader.rendition && typeof reader.rendition.on === 'function') {
         reader.rendition.on("displayerror", function(error) {
-            showReaderError(i18n.load_failed || "Unable to display this EPUB content.", error);
+            renditionError(error);
         });
         reader.rendition.on("loaderror", function(error) {
-            showReaderError(i18n.load_failed || "Unable to load this EPUB resource.", error);
+            renditionError(error);
         });
     }
 
