@@ -69,6 +69,12 @@
   </div>
 </div>
 
+<section class="card stack-sm" aria-labelledby="minimal-shell-h" style="margin-bottom: 20px;">
+  <h2 class="card-title" id="minimal-shell-h">{{ _('Library layout') }}</h2>
+  <label class="field"><span>{{ _('Interface') }}</span><select class="select" data-minimal-layout><option value="legacy">{{ _('Classic') }}</option><option value="minimal">{{ _('Minimalist (preview)') }}</option></select></label>
+  <label class="field"><span>{{ _('Library sidebar access') }}</span><select class="select" data-minimal-access><option value="bookmark">{{ _('Bookmark (default)') }}</option><option value="icon">{{ _('Toolbar icon') }}</option><option value="both">{{ _('Both') }}</option></select></label>
+  <p class="hint">{{ _('Preview preferences are saved in this browser. On phones the panel icon is always available. Your books and reading data are not changed.') }}</p>
+</section>
 <section class="card stack-sm" id="cover-quality" aria-labelledby="cover-quality-h" style="margin-bottom: 20px;">
   <h2 class="card-title" id="cover-quality-h">{{ _('Cover quality') }}</h2>
   <p class="muted">{{ _('Choose the image quality for your library. Book detail pages always use the original cover.') }}</p>
