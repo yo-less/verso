@@ -545,6 +545,13 @@ def render_books_list(data, sort_param, book_id, page):
         passage = None
         if website == "newest" and page == 1 and not current_user.is_anonymous:
             continue_reading = reading_overview.get_continue_reading(current_user.id)
+            # Use the same format detection and viewer permission as the book detail page.
+            # Prefer reflowable formats that support cross-device resume.
+            if current_user.role_viewer():
+                preferred_formats = ("epub", "kepub", "pdf", "txt", "cbz", "cbr", "cbt", "djvu", "djv")
+                for item in continue_reading:
+                    available = set(check_read_formats(item["book"]))
+                    item["resume_format"] = next((fmt for fmt in preferred_formats if fmt in available), None)
             from . import annotations
             if annotations.shows_passage(current_user):
                 passage = annotations.passage_of_the_day(current_user.id)
