@@ -187,10 +187,25 @@ def koreader_overview(user):
     return overview
 
 
+def latest_koreader_position(user_id, book_id):
+    """Match canonical book IDs and older checksum-keyed device records."""
+    documents = [str(int(book_id))]
+    try:
+        rows = (calibre_db.session.query(db.BookFormatChecksum.checksum)
+                .filter(db.BookFormatChecksum.book == int(book_id)).all())
+        documents.extend(row[0] for row in rows if row[0])
+    except Exception as exc:
+        log.debug("Could not look up checksums for book %s: %s", book_id, exc)
+    return (_koreader_records(user_id)
+            .filter(KOSyncProgress.document.in_(documents))
+            .order_by(desc(KOSyncProgress.timestamp)).first())
+
+
 def get_book_progress(user, book_id):
     """The latest reading progress for a book and where it came from, or None.
 
-    Returns {percent (0-100 float), source ('kobo', 'koreader' or 'web'), device (str or None), when (datetime)}.
+    Returns {percent (0-100 float), source ('kobo', 'koreader', 'web' or 'shared'), device, when}.
+    A shared percentage alone is not proof that a Kobo was used.
     The newest of the Kobo bookmark, the KOReader record and the built-in reader's position wins.
     """
     if user is None or getattr(user, "is_anonymous", True):
@@ -203,11 +218,17 @@ def get_book_progress(user, book_id):
         if state is not None and state.current_bookmark is not None \
                 and state.current_bookmark.progress_percent is not None:
             bookmark = state.current_bookmark
-            candidates.append({"percent": float(bookmark.progress_percent), "source": "kobo", "device": None,
+            # KOReader and the browser also use this legacy percentage store.
+            # Only attribute a device when there is independent Kobo evidence.
+            from . import devices
+            kobo_connected = bool(bookmark.location_value) and devices.choices(user)["kobo"] and (
+                ub.session.query(ub.RemoteAuthToken.id)
+                .filter(ub.RemoteAuthToken.user_id == int(user.id),
+                        ub.RemoteAuthToken.token_type == 1).first() is not None)
+            candidates.append({"percent": float(bookmark.progress_percent),
+                               "source": "kobo" if kobo_connected else "shared", "device": None,
                                "when": _as_utc(bookmark.last_modified or state.last_modified)})
-        record = (_koreader_records(user.id)
-                  .filter(KOSyncProgress.document == str(int(book_id)))
-                  .order_by(desc(KOSyncProgress.timestamp)).first())
+        record = latest_koreader_position(user.id, book_id)
         if record is not None:
             candidates.append({"percent": float(record.percentage), "source": "koreader",
                                "device": record.device, "when": _as_utc(record.timestamp)})
@@ -221,12 +242,16 @@ def get_book_progress(user, book_id):
         return None
     if not candidates:
         return None
-    others = [c for c in candidates if c["source"] != "kobo"]
-    if len(others) < len(candidates) and any(abs(c["percent"] - candidates[0]["percent"]) < 0.01 for c in others):
-        # KOReader and the built-in reader also write their percentage into the Kobo bookmark, a moment
-        # after their own record: the same value there is theirs, not the Kobo's.
-        candidates = others
     oldest = datetime.min.replace(tzinfo=timezone.utc)
+    explicit = [c for c in candidates if c["source"] in ("koreader", "web")]
+    # A mirror write is typically a fraction of a second later. Do not
+    # discard genuinely newer device progress merely because percentages match.
+    if explicit:
+        newest = max(explicit, key=lambda c: c["when"] or oldest)
+        candidates = [c for c in candidates if c["source"] in ("koreader", "web") or not (
+            abs(c["percent"] - newest["percent"]) < 0.01 and
+            ((c["when"] or oldest) - (newest["when"] or oldest)).total_seconds() <= 5
+        )]
     return max(candidates, key=lambda c: c["when"] or oldest)
 
 
