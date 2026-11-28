@@ -82,7 +82,7 @@
 </section>
 {%- endif %}
 
-{%- if current_user.show_detail_random() and page != 'discover' and random %}
+{%- if current_user.show_detail_random() and page not in ['discover','library'] and random %}
 <section class="section" aria-labelledby="discover-heading">
   <div class="section-header">
     <h2 id="discover-heading">{{ _('Discover') }}</h2>
@@ -103,16 +103,17 @@
       {%- if page == 'magicshelf' %}
       <span class="page-eyebrow">{{ ui.icon('sparkles', 'icon-sm') }}{{ _('Smart shelf') }}</span>
       <h1 class="page-title" id="books-heading">{% if shelf and shelf.icon %}<span aria-hidden="true">{{ shelf.icon }} </span>{% endif %}{{ shelf.name if shelf else title }}</h1>
-      {%- elif is_home %}
+      {%- elif is_home or page == 'library' %}
       <h1 class="page-title" id="books-heading">{{ _('Library') }}</h1>
       {%- else %}
       <h1 class="page-title" id="books-heading">{{ title }}</h1>
       {%- endif %}
       {%- if pagination and pagination.total_count is defined %}
-      <span class="page-subtitle">{{ ngettext('%(num)s book', '%(num)s books', pagination.total_count, num=pagination.total_count) }}</span>
+      <div class="minimal-count-row">{% if page == 'library' %}<button class="btn btn-ghost btn-icon minimal-panel-button" type="button" data-minimal-toggle aria-controls="sidebar" aria-expanded="false" aria-label="{{ _('Show library sidebar') }}" title="{{ _('Show library sidebar') }}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-11 3 3-3 3"/></svg></button>{% endif %}<span class="page-subtitle">{{ ngettext('%(num)s book', '%(num)s books', pagination.total_count, num=pagination.total_count) }}</span></div>
       {%- endif %}
     </div>
     <div class="page-actions">
+      {% if page == 'library' and not current_user.is_anonymous %}<a class="btn btn-sm minimal-only" href="{{ url_for('web.books_table') }}">{{ _('Manage library') }}</a>{% endif %}
       {%- if page == 'magicshelf' %}
       <a class="btn btn-sm" href="{{ url_for('web.render_magic_shelf', shelf_id=id, sort_param=order, page=1, refresh=1) }}" title="{{ _('Refresh shelf to update with latest changes') }}">{{ ui.icon('refresh') }}{{ _('Refresh') }}</a>
         {%- if shelf and (shelf.user_id == current_user.id or current_user.role_admin()) %}
