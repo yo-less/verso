@@ -1,0 +1,62 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Minimalist preview: all legacy routes and permission-filtered links remain in place. */
+.minimal-only,.minimal-brand,.minimal-primary,.minimal-global-menu,.minimal-sidebar-close,.minimal-bookmark,.minimal-panel-button,.minimal-library-tools,.minimal-journal,.bottom-nav.minimal-bottom{display:none}
+html[data-verso-layout="minimal"] .minimal-only{display:inline-flex}
+html[data-verso-layout="minimal"] .nav-link.minimal-only{display:flex}
+html[data-verso-layout="minimal"] .minimal-count-row{display:flex;align-items:center;gap:8px}
+html[data-verso-layout="minimal"] .minimal-library-tools{display:flex;align-items:center;gap:12px}
+html[data-verso-layout="minimal"] .minimal-journal{display:flex;flex-wrap:wrap;gap:18px;color:var(--text-muted)}
+html[data-verso-layout="minimal"] .minimal-journal a:hover{color:var(--text)}
+html[data-verso-layout="minimal"] .minimal-brand{display:flex;flex:none;padding-left:0}
+html[data-verso-layout="minimal"] .minimal-brand .instance-wordmark{max-width:120px;height:auto}
+html[data-verso-layout="minimal"] .minimal-primary{display:flex;align-items:center;gap:clamp(10px,1.5vw,24px);white-space:nowrap}
+.minimal-primary a{display:flex;align-items:center;gap:5px;padding:10px 0;color:var(--text-muted);border-bottom:2px solid transparent}
+.minimal-primary a .icon{display:none}
+.minimal-primary a[aria-current="page"]{color:var(--text);border-color:var(--accent);font-weight:600}
+html[data-verso-layout="minimal"] .minimal-global-menu{display:inline-flex}
+html[data-verso-layout="minimal"] .minimal-sidebar-close{display:inline-flex;align-self:flex-start}
+html[data-verso-layout="minimal"] .sidebar .brand{display:none}
+html[data-verso-layout="minimal"] .app[data-minimal-library="true"] .minimal-global-menu{display:none}
+html[data-verso-layout="minimal"] .app[data-minimal-library="true"] .menu-toggle{display:none}
+html[data-verso-layout="minimal"] .content{margin-inline:auto}
+html[data-verso-layout="minimal"] .legacy-bottom{display:none}
+html[data-verso-layout="minimal"] .minimal-library-tools:empty{display:none}
+@media(min-width:861px){
+  html[data-verso-layout="minimal"] .app{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  html[data-verso-layout="minimal"] .main{display:contents}
+  html[data-verso-layout="minimal"] .topbar{grid-column:1/-1;grid-row:1;align-self:start;gap:clamp(8px,1.1vw,18px)}
+  html[data-verso-layout="minimal"] .topbar .search-box{flex:1 1 180px;min-width:120px;max-width:340px;margin-left:auto}
+  html[data-verso-layout="minimal"] .topbar-actions{margin-left:0}
+  html[data-verso-layout="minimal"] .content{grid-row:2;grid-column:1;align-self:start}
+  html[data-verso-layout="minimal"] .app[data-minimal-library="true"] .content{max-width:1600px}
+  html[data-verso-layout="minimal"] .sidebar{display:none}
+  html[data-verso-layout="minimal"] .app:not([data-minimal-library="true"]).nav-open .sidebar{display:flex;position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:90;box-shadow:var(--shadow-lg)}
+  html[data-verso-layout="minimal"] .app:not([data-minimal-library="true"]).nav-open .nav-scrim{display:block;position:fixed;inset:0;background:var(--overlay);z-index:80}
+  html[data-verso-layout="minimal"][data-verso-sidebar-open="true"] .app[data-minimal-library="true"]{grid-template-columns:var(--sidebar-w) minmax(0,1fr)}
+  html[data-verso-layout="minimal"][data-verso-sidebar-open="true"] .app[data-minimal-library="true"] .sidebar{display:flex;grid-row:2;grid-column:1;top:var(--topbar-h);height:calc(100vh - var(--topbar-h));align-self:start}
+  html[data-verso-layout="minimal"][data-verso-sidebar-open="true"] .app[data-minimal-library="true"] .content{grid-column:2}
+  html[data-verso-layout="minimal"] .app[data-minimal-library="true"] .book-grid:not(.book-grid--sm){grid-template-columns:repeat(auto-fill,minmax(174px,1fr));gap:30px 24px}
+  html[data-verso-layout="minimal"][data-verso-sidebar-open="true"] .app[data-minimal-library="true"] .book-grid:not(.book-grid--sm){grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:24px 20px}
+  html[data-verso-layout="minimal"]:is([data-verso-sidebar-access="icon"],[data-verso-sidebar-access="both"]) .minimal-panel-button{display:inline-flex}
+  html[data-verso-layout="minimal"][data-verso-sidebar-open="false"]:is([data-verso-sidebar-access="bookmark"],[data-verso-sidebar-access="both"]) .minimal-bookmark{display:block;position:fixed;left:0;top:45%;width:65px;height:58px;z-index:25;border:0;padding:0;background:transparent;cursor:pointer;overflow:visible}
+  .minimal-ribbon{position:absolute;left:-9px;top:12px;height:32px;width:68px;background:linear-gradient(100deg,#713b36,#a8584c 25%,#ad6253);clip-path:polygon(0 0,100% 0,83% 50%,100% 100%,0 100%);transform:rotate(-8deg);transform-origin:8px 50%;transition:transform .18s}
+  .minimal-ribbon::after{content:"";position:absolute;inset:5px 17px 5px 12px;border-block:1px solid #fff4}
+  .minimal-bookmark:hover .minimal-ribbon,.minimal-bookmark:focus-visible .minimal-ribbon{transform:translateX(5px) rotate(-3deg)}
+  .minimal-bookmark-label{position:absolute;left:calc(100% + 7px);top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--surface);color:var(--text);padding:8px 12px;border:1px solid var(--border);border-radius:4px;box-shadow:var(--shadow-lg);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s}
+  .minimal-bookmark:hover .minimal-bookmark-label,.minimal-bookmark:focus-visible .minimal-bookmark-label{opacity:1;visibility:visible}
+}
+@media(max-width:1100px) and (min-width:861px){
+  html[data-verso-layout="minimal"] .minimal-brand .instance-wordmark{max-width:90px}
+  html[data-verso-layout="minimal"] .minimal-primary{gap:12px}
+  html[data-verso-layout="minimal"] .topbar .search-box a{display:none}
+  html[data-verso-layout="minimal"] .topbar-actions .btn-label{display:none}
+}
+@media(max-width:860px){
+  html[data-verso-layout="minimal"] .minimal-primary{display:none}
+  html[data-verso-layout="minimal"] .minimal-bottom{display:flex;justify-content:space-around}
+  html[data-verso-layout="minimal"] .minimal-bottom a{flex:1}
+  html[data-verso-layout="minimal"] .minimal-panel-button{display:inline-flex}
+  html[data-verso-layout="minimal"] .minimal-brand .instance-wordmark{max-width:105px}
+  html[data-verso-layout="minimal"] .menu-toggle{display:none}
+}
+@media print{.minimal-bookmark,.minimal-primary,.minimal-library-tools,.minimal-journal{display:none!important}}

@@ -36,6 +36,8 @@
   <script src="{{ url_for('static', filename='js/theme-init.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/themes.css') }}">
+  <script src="{{ url_for('static', filename='js/minimal-shell.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/minimal-shell.css') }}">
   {% block header %}{% endblock %}
 </head>
 <body class="page-{{ page or 'none' }}{% if bodyClass %} {{ bodyClass }}{% endif %}{% if branding.name == 'Verso' and not branding.assets %} verso-stock-brand{% endif %}{% if 'wordmark' in branding.assets and 'wordmark-dark' not in branding.assets %} verso-custom-light-wordmark{% endif %}"
@@ -54,14 +56,19 @@
   <a class="skip-link" href="#main">{{ _('Skip to content') }}</a>
 
 {% if signed_in and not bare_layout %}
-<div class="app">
+{%- set minimal_library = page in ['library','read','unread','rated','hot','download','archived','author','publisher','series','ratings','formats','category','language','shelf','magicshelf','book_table','search','advsearch'] -%}
+{%- set minimal_discover = namespace(allowed=false) -%}
+{%- for item in sidebar %}{% if item['id'] == 'rand' and item['public'] and current_user.check_visibility(item['visibility']) %}{% set minimal_discover.allowed = true %}{% endif %}{% endfor -%}
+<div class="app" data-minimal-library="{{ 'true' if minimal_library else 'false' }}">
   <aside class="sidebar" id="sidebar" aria-label="{{ _('Library navigation') }}">
     <a class="brand" href="{{ url_for('web.index') }}">
       <img src="{{ url_for('admin.branding_asset', kind='wordmark') }}" alt="{{ branding.name }}" width="177" height="{{ 32 if 'wordmark' in branding.assets else 59 }}" class="instance-wordmark instance-wordmark--light">
       <img src="{{ url_for('admin.branding_asset', kind='wordmark-dark') }}" alt="{{ branding.name }}" width="177" height="{{ 32 if 'wordmark' in branding.assets else 59 }}" class="instance-wordmark instance-wordmark--dark">
     </a>
 
+    <button type="button" class="btn btn-ghost minimal-sidebar-close" data-minimal-toggle aria-controls="sidebar" aria-expanded="true">{{ ui.icon('x') }}{{ _('Hide library sidebar') }}</button>
     <nav class="nav-group" aria-label="{{ _('Library') }}">
+      <a class="nav-link minimal-only" href="{{ url_for('web.books_list', data='library', sort_param='stored') }}"{% if page == 'library' %} aria-current="page"{% endif %}>{{ ui.icon('book') }}<span class="nav-label">{{ _('All books') }}</span></a>
       {%- for element in sidebar %}
         {%- if element['id'] in library_ids and current_user.check_visibility(element['visibility']) and element['public'] %}
           {%- set active = page == element['page'] or (element['id'] == 'new' and page in ['newest', 'search']) %}
@@ -139,9 +146,23 @@
     </nav>
   </aside>
   <div class="nav-scrim" aria-hidden="true"></div>
+  {% if minimal_library %}
+  <button type="button" class="minimal-bookmark" data-minimal-toggle aria-controls="sidebar" aria-expanded="false" aria-label="{{ _('Show library sidebar') }}">
+    <span class="minimal-ribbon" aria-hidden="true"></span><span class="minimal-bookmark-label" aria-hidden="true">{{ _('Show library sidebar') }}</span>
+  </button>
+  {% endif %}
 
   <div class="main">
     <header class="topbar">
+      <a class="brand minimal-brand" href="{{ url_for('web.index') }}">
+        <img src="{{ url_for('admin.branding_asset', kind='wordmark') }}" alt="{{ branding.name }}" width="177" height="{{ 32 if 'wordmark' in branding.assets else 59 }}" class="instance-wordmark instance-wordmark--light">
+        <img src="{{ url_for('admin.branding_asset', kind='wordmark-dark') }}" alt="{{ branding.name }}" width="177" height="{{ 32 if 'wordmark' in branding.assets else 59 }}" class="instance-wordmark instance-wordmark--dark">
+      </a>
+      <nav class="minimal-primary" aria-label="{{ _('Quick navigation') }}"><a href="{{ url_for('web.index') }}"{% if page == 'newest' %} aria-current="page"{% endif %}>{{ ui.icon('book-open') }}<span>{{ _('Home') }}</span></a>
+      {% if minimal_discover.allowed %}<a href="{{ url_for('web.books_list', data='discover', sort_param='stored') }}"{% if page == 'discover' %} aria-current="page"{% endif %}>{{ ui.icon('shuffle') }}<span>{{ _('Discover') }}</span></a>{% endif %}
+      {% if not current_user.is_anonymous %}<a href="{{ url_for('annotations.highlights_page') }}"{% if page in ['highlights','reading_stats','year_review'] %} aria-current="page"{% endif %}>{{ ui.icon('highlight') }}<span>{{ _('Journal') }}</span></a>{% endif %}
+      <a href="{{ url_for('web.books_list', data='library', sort_param='stored') }}"{% if minimal_library %} aria-current="page"{% endif %}>{{ ui.icon('grid') }}<span>{{ _('Library') }}</span></a></nav>
+      <button class="btn btn-ghost btn-icon minimal-global-menu" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false" aria-label="{{ _('Toggle Navigation') }}">{{ ui.icon('menu') }}</button>
       <button class="btn btn-ghost btn-icon menu-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false" aria-label="{{ _('Toggle Navigation') }}">{{ ui.icon('menu') }}</button>
       <form class="search-box" role="search" action="{{ url_for('search.simple_search') }}" method="get">
         {{ ui.icon('search') }}
@@ -229,13 +250,23 @@
       {%- set toasts = messages|selectattr(0, 'in', ['success', 'info', 'cwa_refresh'])|list %}
       {%- set flash.toasts = toasts %}
       {%- endwith %}
+      {% if minimal_library and page != 'library' %}
+      <div class="minimal-library-tools"><button class="btn btn-ghost btn-icon minimal-panel-button" type="button" data-minimal-toggle aria-controls="sidebar" aria-expanded="false" aria-label="{{ _('Show library sidebar') }}" title="{{ _('Show library sidebar') }}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-11 3 3-3 3"/></svg></button>{% if not current_user.is_anonymous and page != 'book_table' %}<a class="btn btn-sm" href="{{ url_for('web.books_table') }}">{{ _('Manage library') }}</a>{% endif %}</div>
+      {% endif %}
+      {% if page in ['highlights','reading_stats','year_review'] and not current_user.is_anonymous %}
+      <nav class="minimal-journal" aria-label="{{ _('Journal') }}"><a href="{{ url_for('annotations.highlights_page') }}">{{ _('Highlights') }}</a><a href="{{ url_for('reading_stats.page') }}">{{ _('Reading statistics') }}</a><a href="{{ url_for('year_review.current_year') }}">{{ _('Your year in books') }}</a></nav>
+      {% endif %}
       {% block flash %}{% endblock %}
       {% block body %}{% endblock %}
       {%- if pagination is defined and pagination %}{{ ui.pagination_nav(pagination) }}{% endif %}
     </main>
   </div>
 
-  <nav class="bottom-nav" aria-label="{{ _('Quick navigation') }}">
+  <nav class="bottom-nav minimal-bottom" aria-label="{{ _('Quick navigation') }}"><a href="{{ url_for('web.index') }}"{% if page == 'newest' %} aria-current="page"{% endif %}>{{ ui.icon('book-open') }}<span>{{ _('Home') }}</span></a>
+      {% if minimal_discover.allowed %}<a href="{{ url_for('web.books_list', data='discover', sort_param='stored') }}"{% if page == 'discover' %} aria-current="page"{% endif %}>{{ ui.icon('shuffle') }}<span>{{ _('Discover') }}</span></a>{% endif %}
+      {% if not current_user.is_anonymous %}<a href="{{ url_for('annotations.highlights_page') }}"{% if page in ['highlights','reading_stats','year_review'] %} aria-current="page"{% endif %}>{{ ui.icon('highlight') }}<span>{{ _('Journal') }}</span></a>{% endif %}
+      <a href="{{ url_for('web.books_list', data='library', sort_param='stored') }}"{% if minimal_library %} aria-current="page"{% endif %}>{{ ui.icon('grid') }}<span>{{ _('Library') }}</span></a></nav>
+  <nav class="bottom-nav legacy-bottom" aria-label="{{ _('Quick navigation') }}">
     <a href="{{ url_for('web.index') }}"{% if page == 'newest' %} aria-current="page"{% endif %}>{{ ui.icon('grid') }}{{ _('Library') }}</a>
     <a href="{{ url_for('search.advanced_search') }}"{% if page == 'advsearch' %} aria-current="page"{% endif %}>{{ ui.icon('search') }}{{ _('Search') }}</a>
     {%- if not current_user.is_anonymous %}
