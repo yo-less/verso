@@ -107,8 +107,9 @@
       ready = located();
       showProgress(location);
       if (ready) startPage(location);
-    }, function () {
+    }, function (fallbackError) {
       reveal();
+      if (typeof reader.showStartupError === "function") reader.showStartupError(fallbackError);
     });
   });
 
