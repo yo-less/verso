@@ -166,9 +166,21 @@ html[data-verso-layout="minimal"] .icon-tile:not(.icon-tile--danger):not(.icon-t
 html[data-verso-layout="minimal"] .reading-device-icon { background: var(--surface-active); }
 html[data-verso-layout="minimal"] .reading-device-icon { color: var(--accent); }
 
-/* Quiet cover feedback. Keep the artwork at its resting scale and avoid 3D
-   resampling, large movements, or attention-grabbing shadows. */
-html[data-verso-layout="minimal"] :is(.book-card>a.cover,.minimal-feature-cover.cover,.detail-aside>.cover,.continue-card .cover) {
+/* Browsing feedback: a small optical advance and diffuse neutral light.
+   The featured book retains its own restrained lift and tilt. */
+html[data-verso-layout="minimal"] {
+  --cover-hover-light: rgba(255,255,255,.75);
+  --cover-hover-depth: rgba(0,0,0,.15);
+}
+html[data-verso-layout="minimal"][data-theme="dark"] {
+  --cover-hover-light: rgba(255,255,255,.12);
+  --cover-hover-depth: rgba(0,0,0,.35);
+}
+html[data-verso-layout="minimal"] :is(.book-card>a.cover,.detail-aside>.cover,.continue-card .cover) {
+  transition: transform 250ms cubic-bezier(.2,.65,.3,1), box-shadow 250ms ease-out;
+  transform-origin: center;
+}
+html[data-verso-layout="minimal"] .minimal-feature-cover.cover {
   transition: transform 220ms cubic-bezier(.2,.65,.3,1), box-shadow 220ms ease-out;
   transform-origin: 50% 65%;
 }
@@ -177,8 +189,8 @@ html[data-verso-layout="minimal"] :is(.book-card>a.cover,.minimal-feature-cover.
   html[data-verso-layout="minimal"] .book-card>a.cover:hover,
   html[data-verso-layout="minimal"] .detail-aside>.cover:hover,
   html[data-verso-layout="minimal"] .continue-card:hover .cover {
-    transform: translateY(-2px) rotate(1deg);
-    box-shadow: var(--cover-shadow), 0 5px 12px -8px #0003;
+    transform: scale(1.02);
+    box-shadow: var(--cover-shadow), 0 0 18px 3px var(--cover-hover-light), 0 7px 16px -7px var(--cover-hover-depth);
   }
   html[data-verso-layout="minimal"] .minimal-feature-cover.cover:hover {
     transform: translateY(-2px) rotate(1deg);
@@ -192,8 +204,8 @@ html[data-verso-layout="minimal"] :is(.book-card>a.cover,.minimal-feature-cover.
 }
 @media (prefers-reduced-motion:no-preference) {
   html[data-verso-layout="minimal"] .book-card:has(:focus-visible)>a.cover {
-    transform: translateY(-2px) rotate(1deg);
-    box-shadow: var(--cover-shadow), 0 5px 12px -8px #0003;
+    transform: scale(1.02);
+    box-shadow: var(--cover-shadow), 0 0 18px 3px var(--cover-hover-light), 0 7px 16px -7px var(--cover-hover-depth);
   }
   html[data-verso-layout="minimal"] .minimal-feature-cover.cover:focus-visible {
     transform: translateY(-2px) rotate(1deg);
@@ -210,4 +222,12 @@ html[data-verso-layout="minimal"] :is(.book-card>a.cover,.minimal-feature-cover.
     transition: none;
   }
   html[data-verso-layout="minimal"] .book-card>a.cover:hover { transform:none; }
+}
+@media (hover:hover) and (pointer:fine) {
+  html[data-verso-layout="minimal"] .page-newest .minimal-reading-room .minimal-home-books .book-card:hover>a.cover {
+    box-shadow: var(--cover-shadow), 0 0 18px 3px var(--cover-hover-light), 0 7px 16px -7px var(--cover-hover-depth);
+  }
+}
+html[data-verso-layout="minimal"] .page-newest .minimal-reading-room .minimal-home-books .book-card:has(:focus-visible)>a.cover {
+  box-shadow: var(--cover-shadow), 0 0 18px 3px var(--cover-hover-light), 0 7px 16px -7px var(--cover-hover-depth);
 }
