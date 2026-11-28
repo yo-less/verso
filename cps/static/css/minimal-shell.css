@@ -151,3 +151,11 @@ html[data-verso-layout="minimal"] .minimal-feature-empty{grid-template-columns:1
   html[data-verso-layout="minimal"] .minimal-reading-feature{grid-template-columns:minmax(0,1fr) minmax(80px,112px)}
   html[data-verso-layout="minimal"] .minimal-feature-empty{grid-template-columns:1fr}
 }
+
+/* Reading-room artwork and neutral device status surfaces. */
+html[data-verso-layout="minimal"] .reading-device-icon{background:var(--surface-active);color:var(--accent)}
+@media(min-width:861px){
+  html[data-verso-layout="minimal"] .minimal-reading-feature{grid-template-columns:minmax(0,1fr) minmax(160px,252px)}
+  html[data-verso-layout="minimal"] .minimal-feature-cover.cover{max-width:252px;transform:rotate(4deg);box-shadow:2px 3px 5px #0002,7px 13px 22px -6px #0004}
+  html[data-verso-layout="minimal"] .minimal-feature-empty{grid-template-columns:1fr}
+}
