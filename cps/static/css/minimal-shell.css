@@ -130,7 +130,6 @@ html[data-verso-layout="minimal"] .minimal-reading-feature{grid-template-columns
 html[data-verso-layout="minimal"] .minimal-feature-cover.cover{max-width:244px;transform:rotate(1.5deg);border-radius:2px 4px 4px 2px;box-shadow:2px 3px 5px #0002,6px 10px 20px -5px #0003}
 html[data-verso-layout="minimal"] .minimal-feature-cover.cover::after,html[data-verso-layout="minimal"] .book-card .cover::after{box-shadow:inset 0 0 0 1px #0000000d}
 html[data-verso-layout="minimal"] .minimal-feature-cover img,html[data-verso-layout="minimal"] .book-card .cover img{display:block;object-fit:contain;image-rendering:auto}
-html[data-verso-layout="minimal"] .book-card>a.cover{transition:box-shadow .2s var(--ease)}
 html[data-verso-layout="minimal"] .book-card>a.cover:hover{transform:none}
 html[data-verso-layout="minimal"] .minimal-feature-progress .progress{height:5px}
 html[data-verso-layout="minimal"] .cover-progress{height:4px;background:color-mix(in srgb,var(--surface) 84%,transparent)}
@@ -166,3 +165,42 @@ html[data-verso-layout="minimal"] body { --accent-soft: var(--surface-active); }
 html[data-verso-layout="minimal"] .icon-tile:not(.icon-tile--danger):not(.icon-tile--success),
 html[data-verso-layout="minimal"] .reading-device-icon { background: var(--surface-active); }
 html[data-verso-layout="minimal"] .reading-device-icon { color: var(--accent); }
+
+/* Bookshop cover motion: no scale, no tint, no layout shift. The card is
+   the stable hover target, so the moving cover cannot flicker at its edge. */
+html[data-verso-layout="minimal"] :is(.book-card>a.cover,.minimal-feature-cover.cover,.detail-aside>.cover,.continue-card .cover) {
+  transition: transform 240ms cubic-bezier(.2,.65,.3,1), box-shadow 240ms cubic-bezier(.2,.65,.3,1);
+  transform-origin: 50% 65%;
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  html[data-verso-layout="minimal"] .book-card:hover>a.cover,
+  html[data-verso-layout="minimal"] .book-card:focus-within>a.cover,
+  html[data-verso-layout="minimal"] .book-card>a.cover:hover,
+  html[data-verso-layout="minimal"] .detail-aside>.cover:hover,
+  html[data-verso-layout="minimal"] .continue-card:hover .cover {
+    transform: translateY(-4px) rotate(-2.5deg);
+    box-shadow: 2px 4px 6px #0002, 5px 12px 20px -6px #0004;
+  }
+  html[data-verso-layout="minimal"] .minimal-feature-cover.cover:is(:hover,:focus-visible) {
+    transform: translateY(-5px) rotate(-2.5deg);
+    box-shadow: 2px 4px 6px #0002, 7px 16px 25px -6px #0004;
+  }
+  @media (min-width:861px) {
+    html[data-verso-layout="minimal"] .minimal-feature-cover.cover:is(:hover,:focus-visible) {
+      transform: translateY(-5px) rotate(1deg);
+    }
+  }
+}
+/* Keyboard navigation gets the same feedback even on hybrid devices. */
+@media (prefers-reduced-motion:no-preference) {
+  html[data-verso-layout="minimal"] .book-card:has(:focus-visible)>a.cover {
+    transform: translateY(-4px) rotate(-2.5deg);
+    box-shadow: 2px 4px 6px #0002, 5px 12px 20px -6px #0004;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  html[data-verso-layout="minimal"] :is(.book-card>a.cover,.minimal-feature-cover.cover,.detail-aside>.cover,.continue-card .cover) {
+    transition: none;
+  }
+  html[data-verso-layout="minimal"] .book-card>a.cover:hover { transform:none; }
+}
