@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/popup.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/epub-reader.css') }}">
 </head>
-<body class="reader">
+<body class="reader reader--initializing">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <aside id="sidebar" aria-label="{{ _('Contents') }}">
     <div id="panels" role="tablist">
@@ -134,6 +134,7 @@
     'i18n': {'open_failed': _('This EPUB could not be opened. It may be damaged or DRM-protected.'), 'load_failed': _('Something went wrong while loading this book.'),
              'from_kobo': _('Continuing where you left off on your Kobo (%(percent)s).', percent='{percent}'),
              'from_koreader': _('Continuing where you left off in KOReader (%(percent)s).', percent='{percent}'),
+             'from_shared': _('Continuing from your saved reading progress (%(percent)s).', percent='{percent}'),
              'highlight_failed': _('The highlight could not be saved. Check your connection.'),
              'highlight_from_koreader': _('Highlighted in KOReader. Deleting it here deletes it on the device too, at its next sync.'),
              'highlight_from_kobo': _('Highlighted on your Kobo. Deleting it here removes it from Scriptorium only.')}
