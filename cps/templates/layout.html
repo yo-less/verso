@@ -162,7 +162,6 @@
       {% if minimal_discover.allowed %}<a href="{{ url_for('web.books_list', data='discover', sort_param='stored') }}"{% if page == 'discover' %} aria-current="page"{% endif %}>{{ ui.icon('shuffle') }}<span>{{ _('Discover') }}</span></a>{% endif %}
       {% if not current_user.is_anonymous %}<a href="{{ url_for('annotations.highlights_page') }}"{% if page in ['highlights','reading_stats','year_review'] %} aria-current="page"{% endif %}>{{ ui.icon('highlight') }}<span>{{ _('Journal') }}</span></a>{% endif %}
       <a href="{{ url_for('web.books_list', data='library', sort_param='stored') }}"{% if minimal_library %} aria-current="page"{% endif %}>{{ ui.icon('grid') }}<span>{{ _('Library') }}</span></a></nav>
-      <button class="btn btn-ghost btn-icon minimal-global-menu" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false" aria-label="{{ _('Toggle Navigation') }}">{{ ui.icon('menu') }}</button>
       <button class="btn btn-ghost btn-icon menu-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false" aria-label="{{ _('Toggle Navigation') }}">{{ ui.icon('menu') }}</button>
       <form class="search-box" role="search" action="{{ url_for('search.simple_search') }}" method="get">
         {{ ui.icon('search') }}
@@ -204,6 +203,11 @@
             <a class="menu-item" role="menuitem" href="{{ url_for('about.package_versions') }}">{{ ui.icon('info') }}<span class="grow">{{ _('About') }} {{ instance }}</span></a>
             {%- endif %}
             <div class="menu-sep"></div>
+            <div class="minimal-account-links">
+              {% if not current_user.is_anonymous and not simple %}<a class="menu-item" role="menuitem" href="{{ url_for('tasks.get_tasks_status') }}">{{ ui.icon('activity') }}<span class="grow">{{ _('Tasks') }}</span></a>{% endif %}
+              {% if current_user.role_admin() %}<a class="menu-item" role="menuitem" href="{{ url_for('admin.admin') }}">{{ ui.icon('settings') }}<span class="grow">{{ _('Administration') }}</span></a>{% endif %}
+              {% if not minimal_library %}<button class="menu-item" type="button" role="menuitem" data-nav-toggle aria-controls="sidebar" aria-expanded="false">{{ ui.icon('menu') }}<span class="grow">{{ _('All navigation') }}</span></button>{% endif %}
+            </div>
             <div class="menu-label">{{ _('Appearance') }}</div>
             <button class="menu-item" type="button" role="menuitemradio" data-theme-set="system" data-keep-open>{{ ui.icon('monitor') }}<span class="grow">{{ _('System') }}</span>{{ ui.icon('check', 'menu-check') }}</button>
             <button class="menu-item" type="button" role="menuitemradio" data-theme-set="light" data-keep-open>{{ ui.icon('sun') }}<span class="grow">{{ _('Light') }}</span>{{ ui.icon('check', 'menu-check') }}</button>
@@ -258,7 +262,7 @@
       {% endif %}
       {% block flash %}{% endblock %}
       {% block body %}{% endblock %}
-      {%- if pagination is defined and pagination %}{{ ui.pagination_nav(pagination) }}{% endif %}
+      {%- if pagination is defined and pagination %}<div{% if page == 'newest' %} class="minimal-legacy-home"{% endif %}>{{ ui.pagination_nav(pagination) }}</div>{% endif %}
     </main>
   </div>
 
