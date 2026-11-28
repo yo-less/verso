@@ -19,14 +19,18 @@
       {% if featured.progress is not none %}
       <div class="minimal-feature-progress"><span class="progress"><span style="width: {{ featured.progress }}%"></span></span><span>{{ featured.progress }}%{% if featured.minutes_left %} · {{ _('%(time)s left', time=featured.minutes_left|format_minutes) }}{% endif %}</span></div>
       {% endif %}
-      <a class="btn btn-primary" href="{{ url_for('web.show_book', book_id=featured.book.id) }}">{{ _('Continue reading') }} {{ ui.icon('arrow-right') }}</a>
+      {% if featured.resume_format and current_user.role_viewer() %}
+      <a class="btn btn-primary" href="{{ url_for('web.read_book', book_id=featured.book.id, book_format=featured.resume_format) }}">{{ _('Continue reading') }} {{ ui.icon('arrow-right') }}</a>
+      {% else %}
+      <a class="btn btn-primary" href="{{ url_for('web.show_book', book_id=featured.book.id) }}">{{ _('View book') }} {{ ui.icon('arrow-right') }}</a>
+      {% endif %}
     </div>
-    <a class="cover minimal-feature-cover" href="{{ url_for('web.show_book', book_id=featured.book.id) }}">{{ ui.cover_img(featured.book, sizes='(max-width: 860px) 140px, 240px') }}</a>
+    <a class="cover minimal-feature-cover" href="{{ url_for('web.show_book', book_id=featured.book.id) }}">{{ ui.cover_img(featured.book, sizes='(max-width: 480px) 112px, (max-width: 860px) 150px, 244px', eager=True) }}</a>
   </section>
   {% if continue_reading|length > 1 %}
   <section class="minimal-home-shelf">
     <div class="minimal-section-head"><h2>{{ _('Also in progress') }}</h2></div>
-    <div class="book-grid minimal-home-books">{% for item in continue_reading[1:6] %}{{ ui.book_card(item.book, progress=item.progress) }}{% endfor %}</div>
+    <div class="book-grid minimal-home-books">{% for item in continue_reading[1:6] %}{{ ui.book_card(item.book, progress=item.progress, cover_sizes='(max-width: 480px) 30vw, (max-width: 860px) 30vw, (max-width: 1320px) 19vw, 240px') }}{% endfor %}</div>
   </section>
   {% endif %}
   {% else %}
@@ -35,7 +39,7 @@
   {% if entries %}
   <section class="minimal-home-shelf">
     <div class="minimal-section-head"><h2>{{ _('From your library') }}</h2><a href="{{ url_for('web.books_list', data='library', sort_param='stored') }}">{{ _('View library') }} {{ ui.icon('arrow-right', 'icon-sm') }}</a></div>
-    <div class="book-grid minimal-home-books">{% for entry in entries[:5] %}{{ ui.book_card(entry.Books, read=(entry[2] == True)) }}{% endfor %}</div>
+    <div class="book-grid minimal-home-books">{% for entry in entries[:5] %}{{ ui.book_card(entry.Books, read=(entry[2] == True), cover_sizes='(max-width: 860px) 30vw, (max-width: 1320px) 19vw, 240px') }}{% endfor %}</div>
   </section>
   {% endif %}
 </div>
