@@ -1,8 +1,8 @@
-name: Build Verso image
+name: Build experimental Verso image
 
 on:
   push:
-    branches: [main]
+    branches: [experimental]
   workflow_dispatch:
 
 permissions:
@@ -10,11 +10,12 @@ permissions:
   packages: write
 
 concurrency:
-  group: publish-scriptorium
+  group: publish-verso-experimental
   cancel-in-progress: true
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/experimental'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,8 +31,8 @@ jobs:
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           docker buildx build --pull --platform linux/amd64,linux/arm64 \
-            --build-arg "VERSION=v1.3.0-verso" \
+            --build-arg "VERSION=v1.3.0-verso-experimental" \
             --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
-            --tag "$image:latest" --tag "$image:$GITHUB_SHA" --push .
-          docker buildx imagetools inspect "$image:$GITHUB_SHA"
+            --tag "$image:experimental" --tag "$image:experimental-$GITHUB_SHA" --push .
+          docker buildx imagetools inspect "$image:experimental-$GITHUB_SHA"
