@@ -55,33 +55,61 @@
       .catch(function () { lastSaved = null; });
   }
 
-  var locationsReady = book.ready.then(function () { return book.locations.generate(1600); });
+  // Resolve the destination before the very first display. The vendor reader
+  // is initialized with deferInitialDisplay, so the cover is never shown first.
+  var locationsReady = book.ready.then(function () { return book.locations.generate(1600); })
+    .catch(function (error) { console.warn("Could not generate EPUB locations", error); return null; });
+
+  function reveal() {
+    document.body.classList.remove("reader--initializing");
+    var loader = document.getElementById("loader");
+    if (loader) loader.style.display = "none";
+  }
 
   book.ready.then(function () {
     var start = cfg.start;
     function announce() {
       if (!start || start.source === "web") return;
-      var message = start.source === "koreader" ? i18n.from_koreader : i18n.from_kobo;
+      var message = start.source === "koreader" ? i18n.from_koreader :
+        start.source === "kobo" ? i18n.from_kobo : i18n.from_shared;
       if (message) toast(message.replace("{percent}", Math.round(start.percent) + "%"));
     }
-    if (start && start.cfi) {  // an exact position: the reader's own, or KOReader's translated
-      return rendition.display(start.cfi).then(announce, function () { return null; }).then(function () { return locationsReady; });
+    function byPercentage() {
+      return locationsReady.then(function () {
+        if (!start || !(start.percent > 0) || !located()) return rendition.display();
+        var cfi = book.locations.cfiFromPercentage(Math.min(start.percent, 100) / 100);
+        return cfi ? rendition.display(cfi).then(announce) : rendition.display();
+      });
     }
-    return locationsReady.then(function () {
-      if (!start || !(start.percent > 0.5)) return null;
-      var cfi = book.locations.cfiFromPercentage(Math.min(start.percent, 100) / 100);
-      if (!cfi) return null;
-      return rendition.display(cfi).then(announce);
-    });
-  }).catch(function (error) {
-    try { console.warn("Could not restore the reading position", error); } catch (e) {}
+    if (start && start.cfi) {
+      return rendition.display(start.cfi).then(announce, byPercentage);
+    }
+    return start && start.percent > 0 ? byPercentage() : rendition.display();
   }).then(function () {
+    reveal();
+    return locationsReady;
+  }).then(function () {
+    if (document.body.classList.contains("reader--failed")) return;
     ready = true;
     var location = rendition.currentLocation();
-    // Opening a book is not reading it: only a move from here is saved.
+    // Opening a book does not write progress, even after a fallback.
     if (location && location.start) lastSaved = location.start.cfi;
     showProgress(location);
     startPage(location);
+  }).catch(function (error) {
+    try { console.warn("Could not restore the reading position", error); } catch (e) {}
+    if (document.body.classList.contains("reader--failed")) return reveal();
+    return rendition.display().then(function () {
+      reveal();
+      // Do not overwrite an unresolved saved position on initial load.
+      var location = rendition.currentLocation();
+      if (location && location.start) lastSaved = location.start.cfi;
+      ready = located();
+      showProgress(location);
+      if (ready) startPage(location);
+    }, function () {
+      reveal();
+    });
   });
 
   function showProgress(location) {
