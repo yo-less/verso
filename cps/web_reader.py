@@ -110,7 +110,7 @@ def start_position(user, book_id, path=None):
     path is the file the reader shows: with it, KOReader's position is translated to an exact CFI.
     Returns {cfi or None, percent, source ('web', 'kobo' or 'koreader'), device} or None.
     """
-    from .reading_overview import get_book_progress
+    from .reading_overview import get_book_progress, latest_koreader_position
     progress = get_book_progress(user, book_id)
     if not progress:
         return None
@@ -119,7 +119,7 @@ def start_position(user, book_id, path=None):
         return {"cfi": own["cfi"] if own else None, "percent": progress["percent"], "source": "web", "device": None}
     cfi = None
     if progress["source"] == "koreader" and path:
-        record = _koreader_record(user.id, book_id)
+        record = latest_koreader_position(user.id, book_id)
         cfi = epub_positions.xpointer_to_cfi(path, record.progress) if record else None
     return {"cfi": cfi, "percent": progress["percent"], "source": progress["source"], "device": progress.get("device")}
 
