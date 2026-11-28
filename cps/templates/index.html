@@ -25,7 +25,7 @@
       <a class="btn btn-primary" href="{{ url_for('web.show_book', book_id=featured.book.id) }}">{{ _('View book') }} {{ ui.icon('arrow-right') }}</a>
       {% endif %}
     </div>
-    <a class="cover minimal-feature-cover" href="{{ url_for('web.show_book', book_id=featured.book.id) }}">{{ ui.cover_img(featured.book, sizes='(max-width: 480px) 112px, (max-width: 860px) 150px, 244px', eager=True) }}</a>
+    <a class="cover minimal-feature-cover" href="{{ url_for('web.show_book', book_id=featured.book.id) }}">{{ ui.cover_img(featured.book, sizes='(max-width: 480px) 112px, (max-width: 860px) 150px, 252px', eager=True) }}</a>
   </section>
   {% if continue_reading|length > 1 %}
   <section class="minimal-home-shelf">
