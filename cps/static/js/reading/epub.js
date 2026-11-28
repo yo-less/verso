@@ -12,6 +12,7 @@ var reader;
     window.reader = reader = ePubReader(calibre.bookUrl, {
         // The position comes from the server (epub-sync.js), so every device and browser agrees on it.
         restore: false,
+        deferInitialDisplay: true,
         bookmarks: calibre.bookmark ? [calibre.bookmark] : []
     });
 
@@ -19,6 +20,8 @@ var reader;
         try {
             console.error(message, error || "");
         } catch (e) {}
+        document.body.classList.remove("reader--initializing");
+        document.body.classList.add("reader--failed");
         var loader = document.getElementById("loader");
         if (loader) {
             loader.style.display = "none";
@@ -74,6 +77,7 @@ var reader;
         });
         reader.rendition.on('touchend', function(event) {
           touchEnd = event.changedTouches[0].screenX;
+            if (document.body.classList.contains("reader--initializing")) return;
             if (touchStart < touchEnd) {
                 if(reader.book.package.metadata.direction === "rtl") {
 					reader.rendition.next();
