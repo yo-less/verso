@@ -159,3 +159,10 @@ html[data-verso-layout="minimal"] .reading-device-icon{background:var(--surface-
   html[data-verso-layout="minimal"] .minimal-feature-cover.cover{max-width:252px;transform:rotate(4deg);box-shadow:2px 3px 5px #0002,7px 13px 22px -6px #0004}
   html[data-verso-layout="minimal"] .minimal-feature-empty{grid-template-columns:1fr}
 }
+
+/* Minimalist surfaces use the selected paper/neutral palette, not a wash of the action accent.
+   Keep accent for foregrounds, progress and borders; preserve danger/success colors. */
+html[data-verso-layout="minimal"] body { --accent-soft: var(--surface-active); }
+html[data-verso-layout="minimal"] .icon-tile:not(.icon-tile--danger):not(.icon-tile--success),
+html[data-verso-layout="minimal"] .reading-device-icon { background: var(--surface-active); }
+html[data-verso-layout="minimal"] .reading-device-icon { color: var(--accent); }

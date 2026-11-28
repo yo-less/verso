@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/themes.css') }}">
   <script src="{{ url_for('static', filename='js/minimal-shell.js') }}"></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/minimal-shell.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/minimal-shell.css', v='20261128-3') }}">
   {% block header %}{% endblock %}
 </head>
 <body class="page-{{ page or 'none' }}{% if bodyClass %} {{ bodyClass }}{% endif %}{% if branding.name == 'Verso' and not branding.assets %} verso-stock-brand{% endif %}{% if 'wordmark' in branding.assets and 'wordmark-dark' not in branding.assets %} verso-custom-light-wordmark{% endif %}"

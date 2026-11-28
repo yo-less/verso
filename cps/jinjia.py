@@ -169,14 +169,17 @@ def get_cover_srcset(book, mode='high', display=False):
     # Explicit presentation profiles use high-quality cached derivatives.
     # An experimental query switch allows a controlled visual comparison.
     if display:
-        comparison = request.args.get('cover_render', 'display')
+        comparison = request.args.get('cover_render')
         if comparison in ('original', 'high'):
             mode = comparison
-        elif mode != 'optimized':
+        elif comparison == 'display' and mode != 'optimized':
             return ', '.join(
                 f"{url_for('web.get_cover', book_id=book.id, resolution='display-' + str(width), c=book_last_modified(book), v=constants.DISPLAY_COVER_VERSION)} {width}w"
                 for width in constants.DISPLAY_COVER_WIDTHS.values()
             )
+        elif mode != 'optimized':
+            # Operator comparison selected existing High as the best rendering.
+            mode = 'high'
     if mode == 'original':
         return ''
     srcset = list()

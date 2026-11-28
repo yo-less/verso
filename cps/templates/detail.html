@@ -160,7 +160,7 @@
     {%- set progress = reading_progress %}
     {%- if kobo_status or progress %}
     <section class="card kobo-card" aria-labelledby="progress-heading">
-      <span class="icon-tile reading-device-icon">{{ ui.icon('book-open' if progress and progress.source != 'kobo' else 'device') }}</span>
+      <span class="icon-tile icon-tile--neutral reading-device-icon">{{ ui.icon('book-open' if progress and progress.source != 'kobo' else 'device') }}</span>
       <div class="grow">
         {%- if progress %}
         <h2 class="card-title" id="progress-heading">{{ _('Reading progress') }}</h2>

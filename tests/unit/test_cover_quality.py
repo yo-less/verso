@@ -130,8 +130,8 @@ def test_display_srcset_and_comparison():
     book = SimpleNamespace(id=7, last_modified=datetime.now(timezone.utc))
     with app.test_request_context():
         candidates = jinjia.get_cover_srcset(book, "original", True).split(", ")
-        assert [item.rsplit(" ", 1)[1] for item in candidates] == ["240w", "360w", "540w", "768w"]
-        assert all("display-" in item for item in candidates)
+        assert [item.rsplit(" ", 1)[1] for item in candidates] == ["240w", "480w", "960w"]
+        assert all("display-" not in item for item in candidates)
         assert "opt-" in jinjia.get_cover_srcset(book, "optimized", True)
         assert jinjia.get_cover_srcset(book, "original") == ""
     with app.test_request_context("/?cover_render=original"):
@@ -139,3 +139,8 @@ def test_display_srcset_and_comparison():
     with app.test_request_context("/?cover_render=high"):
         assert "960w" in jinjia.get_cover_srcset(book, "original", True)
         assert "display-" not in jinjia.get_cover_srcset(book, "original", True)
+
+    with app.test_request_context("/?cover_render=display"):
+        candidates = jinjia.get_cover_srcset(book, "original", True).split(", ")
+        assert [item.rsplit(" ", 1)[1] for item in candidates] == ["240w", "360w", "540w", "768w"]
+        assert all("display-" in item for item in candidates)
