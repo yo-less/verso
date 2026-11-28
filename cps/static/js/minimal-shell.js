@@ -27,7 +27,7 @@
     var library = app.dataset.minimalLibrary === "true";
     var controls = document.querySelectorAll("[data-minimal-toggle]");
     function sync() {
-      var open = mobile.matches ? app.classList.contains("nav-open") : pinned;
+      var open = mobile.matches || !library ? app.classList.contains("nav-open") : pinned;
       controls.forEach(function (button) {
         button.setAttribute("aria-expanded", String(open));
         if (button.classList.contains("minimal-panel-button")) {
@@ -57,6 +57,11 @@
       });
     });
     document.addEventListener("click", function (event) {
+      var accountToggle = event.target.closest(".minimal-account-links [data-nav-toggle]");
+      if (accountToggle && layout === "minimal") {
+        var menu = accountToggle.closest("details");
+        if (menu) menu.open = false;
+      }
       var button = event.target.closest("[data-minimal-toggle]");
       if (!button || layout !== "minimal") return;
       event.preventDefault();
