@@ -165,7 +165,18 @@ def cover_quality_filter(user):
 
 
 @jinjia.app_template_filter('get_cover_srcset')
-def get_cover_srcset(book, mode='high'):
+def get_cover_srcset(book, mode='high', display=False):
+    # Explicit presentation profiles use high-quality cached derivatives.
+    # An experimental query switch allows a controlled visual comparison.
+    if display:
+        comparison = request.args.get('cover_render', 'display')
+        if comparison in ('original', 'high'):
+            mode = comparison
+        elif mode != 'optimized':
+            return ', '.join(
+                f"{url_for('web.get_cover', book_id=book.id, resolution='display-' + str(width), c=book_last_modified(book), v=constants.DISPLAY_COVER_VERSION)} {width}w"
+                for width in constants.DISPLAY_COVER_WIDTHS.values()
+            )
     if mode == 'original':
         return ''
     srcset = list()

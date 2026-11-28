@@ -58,9 +58,14 @@ def write_book_thumbnail(img, filename, resolution, fmt):
     width, height = book_thumbnail_dimensions(resolution, img.width, img.height, fmt)
     if (width, height) != (img.width, img.height):
         img.resize(width=width, height=height, filter='lanczos')
+        if fmt.lower() == "webp" and resolution in constants.DISPLAY_COVER_WIDTHS:
+            # Restrained output sharpening, only after a real downsample.
+            img.unsharp_mask(radius=0, sigma=0.6, amount=0.45, threshold=0.02)
     img.format = fmt
     if fmt.lower() == "webp":
-        img.compression_quality = (constants.OPTIMIZED_COVER_QUALITY
+        img.compression_quality = (constants.DISPLAY_COVER_QUALITY
+                                   if resolution in constants.DISPLAY_COVER_WIDTHS
+                                   else constants.OPTIMIZED_COVER_QUALITY
                                    if resolution in constants.OPTIMIZED_COVER_WIDTHS
                                    else constants.WEB_COVER_QUALITY)
     else:
@@ -95,13 +100,14 @@ def get_best_fit(width, height, image_width, image_height):
 
 
 class TaskGenerateCoverThumbnails(CalibreTask):
-    def __init__(self, book_id=-1, task_message='', book_path=None, last_modified=None, optimized=False):
+    def __init__(self, book_id=-1, task_message='', book_path=None, last_modified=None, optimized=False, display=False):
         super(TaskGenerateCoverThumbnails, self).__init__(task_message)
         self.log = logger.create()
         self.book_id = book_id
         self.book_path = book_path
         self.last_modified = last_modified
         self.optimized = optimized
+        self.display = display
         self.app_db_session = ub.get_new_session_instance()
         self.cache = fs.FileSystem()
         self.resolutions = [
@@ -204,6 +210,8 @@ class TaskGenerateCoverThumbnails(CalibreTask):
         variants = [(resolution, fmt) for resolution in self.resolutions for fmt in formats]
         variants.extend((resolution, 'webp') for resolution in optimized
                         if self.optimized or (resolution, 'webp') in thumb_map)
+        variants.extend((resolution, 'webp') for resolution in constants.DISPLAY_COVER_WIDTHS
+                        if self.display or (resolution, 'webp') in thumb_map)
         for resolution, fmt in variants:
             thumb = thumb_map.get((resolution, fmt))
             if thumb is None:

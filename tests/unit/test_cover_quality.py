@@ -100,3 +100,42 @@ def test_cover_markup_original_does_not_offer_thumbnails():
             assert '/cover/7/og' in html and 'loading="lazy"' in html
         html = template.render(current_user="high", book=book, force=False)
         assert 'srcset=' in html and '960w' in html
+
+@pytest.mark.parametrize("resolution,width,height,expected", [
+    (21, 1200, 1800, (240, 360)),
+    (22, 1200, 1800, (360, 540)),
+    (23, 1200, 1800, (540, 810)),
+    (24, 1200, 1800, (768, 1152)),
+    (24, 100, 150, (100, 150)),
+])
+def test_display_dimensions(resolution, width, height, expected):
+    assert thumbnail.book_thumbnail_dimensions(resolution, width, height, "webp") == expected
+
+
+@pytest.mark.skipif(not thumbnail.use_IM, reason="ImageMagick not installed")
+def test_display_rendition_encoder(tmp_path):
+    dest = tmp_path / "display.webp"
+    with thumbnail.Image(width=1200, height=1800) as image:
+        thumbnail.write_book_thumbnail(image, str(dest), 23, "webp")
+    with thumbnail.Image(filename=str(dest)) as result:
+        assert (result.width, result.height) == (540, 810)
+        assert result.format.lower() == "webp"
+    assert list(tmp_path.iterdir()) == [dest]
+
+
+def test_display_srcset_and_comparison():
+    app = Flask(__name__)
+    app.add_url_rule("/cover/<int:book_id>/<resolution>", endpoint="web.get_cover",
+                     view_func=lambda **kwargs: "")
+    book = SimpleNamespace(id=7, last_modified=datetime.now(timezone.utc))
+    with app.test_request_context():
+        candidates = jinjia.get_cover_srcset(book, "original", True).split(", ")
+        assert [item.rsplit(" ", 1)[1] for item in candidates] == ["240w", "360w", "540w", "768w"]
+        assert all("display-" in item for item in candidates)
+        assert "opt-" in jinjia.get_cover_srcset(book, "optimized", True)
+        assert jinjia.get_cover_srcset(book, "original") == ""
+    with app.test_request_context("/?cover_render=original"):
+        assert jinjia.get_cover_srcset(book, "high", True) == ""
+    with app.test_request_context("/?cover_render=high"):
+        assert "960w" in jinjia.get_cover_srcset(book, "original", True)
+        assert "display-" not in jinjia.get_cover_srcset(book, "original", True)

@@ -56,9 +56,15 @@ class TestBookProgressSource:
                                    percentage=percent, device=device, timestamp=when))
         session.commit()
 
-    def _bookmark(self, session, user, book_id, percent, when):
+    def _bookmark(self, session, user, book_id, percent, when, genuine_kobo=False):
         state = ub.KoboReadingState(user_id=user.id, book_id=book_id, last_modified=when)
         state.current_bookmark = ub.KoboBookmark(progress_percent=percent, last_modified=when)
+        if genuine_kobo:
+            token = ub.RemoteAuthToken()
+            token.user_id = user.id
+            token.token_type = 1
+            session.add(token)
+            state.current_bookmark.location_value = "chapter-3"
         session.add(state)
         session.commit()
 
@@ -77,9 +83,15 @@ class TestBookProgressSource:
     def test_kobo_newer_than_koreader(self, session, user):
         now = datetime.now(timezone.utc)
         self._kosync(session, user, 7, 64.0, now - timedelta(days=2))
-        self._bookmark(session, user, 7, 80.0, now)
+        self._bookmark(session, user, 7, 80.0, now, genuine_kobo=True)
         progress = reading_overview.get_book_progress(user, 7)
         assert progress["source"] == "kobo"
+        assert progress["percent"] == 80.0
+
+    def test_shared_progress_without_kobo_evidence(self, session, user):
+        self._bookmark(session, user, 7, 80.0, datetime.now(timezone.utc))
+        progress = reading_overview.get_book_progress(user, 7)
+        assert progress["source"] == "shared"
         assert progress["percent"] == 80.0
 
     def test_koreader_copy_in_bookmark_is_attributed_to_koreader(self, session, user):

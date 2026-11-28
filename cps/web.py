@@ -1881,6 +1881,14 @@ def _serve_cover(book_id, resolution=None):
     }
     # The explicitly named responsive candidates have stable URLs. Older
     # templates requesting sm/md/lg also respect the user's preference.
+    display = {'display-240': 21, 'display-360': 22, 'display-540': 23, 'display-768': 24}
+    if resolution in display:
+        response = make_response(get_book_cover(book_id, display[resolution]))
+        # The first request can return the original while a rendition is queued.
+        # Revalidate so that it cannot remain cached under the rendition URL.
+        response.cache_control.private = True
+        response.cache_control.no_cache = True
+        return response
     optimized = {'opt-sm': 11, 'opt-md': 12, 'opt-lg': 14}
     if resolution in optimized:
         return get_book_cover(book_id, optimized[resolution])

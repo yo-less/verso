@@ -36,9 +36,15 @@ def _user(**settings):
     return SimpleNamespace(id=1, is_anonymous=False, view_settings=dict(settings))
 
 
-def _kobo(session, percent, when):
+def _kobo(session, percent, when, genuine_kobo=False):
     state = ub.KoboReadingState(user_id=1, book_id=7, last_modified=when)
     state.current_bookmark = ub.KoboBookmark(progress_percent=percent, last_modified=when)
+    if genuine_kobo:
+        token = ub.RemoteAuthToken()
+        token.user_id = 1
+        token.token_type = 1
+        session.add(token)
+        state.current_bookmark.location_value = "chapter-3"
     session.add(state)
     session.commit()
 
@@ -61,12 +67,17 @@ class TestPosition:
         assert sorted(user.view_settings["reader_positions"]) == ["2", "3", "4"]
 
     def test_the_newest_device_wins(self, session):
-        _kobo(session, 62.0, NOW)
+        _kobo(session, 62.0, NOW, genuine_kobo=True)
         user = _user(reader_positions={"7": {"cfi": "epubcfi(/6/2)", "percent": 30, "at": (NOW - timedelta(days=1)).isoformat()}})
         progress = reading_overview.get_book_progress(user, 7)
         assert (progress["source"], progress["percent"]) == ("kobo", 62.0)
         start = web_reader.start_position(user, 7)
         assert start == {"cfi": None, "percent": 62.0, "source": "kobo", "device": None}
+
+    def test_shared_progress_is_not_labelled_kobo(self, session):
+        _kobo(session, 62.0, NOW)
+        assert web_reader.start_position(_user(), 7) == {
+            "cfi": None, "percent": 62.0, "source": "shared", "device": None}
 
     def test_the_readers_own_position_reopens_exactly(self, session):
         # The reader also writes its percentage into the Kobo bookmark: that copy is the reader's, not the Kobo's.

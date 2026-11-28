@@ -215,13 +215,19 @@ WEB_COVER_WIDTHS = {COVER_THUMBNAIL_SMALL: 240, COVER_THUMBNAIL_MEDIUM: 480,
                     COVER_THUMBNAIL_LARGE: 960}
 OPTIMIZED_COVER_WIDTHS = {11: 160, 12: 320, 14: 640}
 WEB_COVER_WIDTHS.update(OPTIMIZED_COVER_WIDTHS)
+# Display renditions are web-only and requested only on the relevant surfaces.
+DISPLAY_COVER_WIDTHS = {21: 240, 22: 360, 23: 540, 24: 768}
+DISPLAY_COVER_QUALITY = 96
+DISPLAY_COVER_VERSION = 1
+WEB_COVER_WIDTHS.update(DISPLAY_COVER_WIDTHS)
 WEB_COVER_CACHE_VERSION = 2
 WEB_COVER_QUALITY = 92
 OPTIMIZED_COVER_QUALITY = 80
 
 
 def web_cover_filename(book_id, resolution):
-    return f'book_{book_id}_r{resolution}_v{WEB_COVER_CACHE_VERSION}.webp'
+    version = DISPLAY_COVER_VERSION if resolution in DISPLAY_COVER_WIDTHS else WEB_COVER_CACHE_VERSION
+    return f'book_{book_id}_r{resolution}_v{version}.webp'
 
 
 # clean-up the module namespace
