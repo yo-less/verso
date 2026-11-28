@@ -2,6 +2,44 @@
 {% block body %}
 {%- set is_home = page == 'newest' %}
 {%- set total = pagination.total_count if pagination else (entries|length) %}
+{% if is_home %}
+<div class="minimal-reading-room">
+  <header class="minimal-home-intro">
+    <span class="minimal-eyebrow">{{ _('Your personal library') }}</span>
+    <h1>{{ _('A good book awaits.') }}</h1>
+    <p>{{ _('Return to a story, or find the next one.') }}</p>
+  </header>
+  {% if continue_reading %}
+  {% set featured = continue_reading[0] %}
+  <section class="minimal-reading-feature" aria-labelledby="minimal-feature-heading">
+    <div class="minimal-feature-copy">
+      <span class="minimal-eyebrow">{{ _('Continue reading') }}</span>
+      <h2 id="minimal-feature-heading">{{ featured.book.title }}</h2>
+      <p class="minimal-feature-author">{{ featured.book.authors|map(attribute='name')|join(', ') }}</p>
+      {% if featured.progress is not none %}
+      <div class="minimal-feature-progress"><span class="progress"><span style="width: {{ featured.progress }}%"></span></span><span>{{ featured.progress }}%{% if featured.minutes_left %} · {{ _('%(time)s left', time=featured.minutes_left|format_minutes) }}{% endif %}</span></div>
+      {% endif %}
+      <a class="btn btn-primary" href="{{ url_for('web.show_book', book_id=featured.book.id) }}">{{ _('Continue reading') }} {{ ui.icon('arrow-right') }}</a>
+    </div>
+    <a class="cover minimal-feature-cover" href="{{ url_for('web.show_book', book_id=featured.book.id) }}">{{ ui.cover_img(featured.book, sizes='(max-width: 860px) 140px, 240px') }}</a>
+  </section>
+  {% if continue_reading|length > 1 %}
+  <section class="minimal-home-shelf">
+    <div class="minimal-section-head"><h2>{{ _('Also in progress') }}</h2></div>
+    <div class="book-grid minimal-home-books">{% for item in continue_reading[1:6] %}{{ ui.book_card(item.book, progress=item.progress) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+  {% else %}
+  <section class="minimal-reading-feature minimal-feature-empty"><div class="minimal-feature-copy"><span class="minimal-eyebrow">{{ _('Your reading room') }}</span><h2>{{ _('Find your next book') }}</h2><p>{{ _('Choose a book from your library to begin.') }}</p><a class="btn btn-primary" href="{{ url_for('web.books_list', data='library', sort_param='stored') }}">{{ _('Browse library') }} {{ ui.icon('arrow-right') }}</a></div></section>
+  {% endif %}
+  {% if entries %}
+  <section class="minimal-home-shelf">
+    <div class="minimal-section-head"><h2>{{ _('From your library') }}</h2><a href="{{ url_for('web.books_list', data='library', sort_param='stored') }}">{{ _('View library') }} {{ ui.icon('arrow-right', 'icon-sm') }}</a></div>
+    <div class="book-grid minimal-home-books">{% for entry in entries[:5] %}{{ ui.book_card(entry.Books, read=(entry[2] == True)) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+{% endif %}
 
 {%- if is_home and update_notice and not update_notice.dismissed %}
 <div class="section-header">
@@ -45,7 +83,7 @@
 {%- endif %}
 
 {%- if is_home and continue_reading %}
-<section class="section" aria-labelledby="continue-heading">
+<section class="section minimal-legacy-home" aria-labelledby="continue-heading">
   <div class="section-header">
     <h2 id="continue-heading">{{ _('Continue reading') }}</h2>
     <span class="grow"></span>
@@ -83,7 +121,7 @@
 {%- endif %}
 
 {%- if current_user.show_detail_random() and page not in ['discover','library'] and random %}
-<section class="section" aria-labelledby="discover-heading">
+<section class="section{% if is_home %} minimal-legacy-home{% endif %}" aria-labelledby="discover-heading">
   <div class="section-header">
     <h2 id="discover-heading">{{ _('Discover') }}</h2>
     <span class="grow"></span>
@@ -97,14 +135,14 @@
 </section>
 {%- endif %}
 
-<section class="section" aria-labelledby="books-heading">
+<section class="section{% if is_home %} minimal-legacy-home{% endif %}" aria-labelledby="books-heading">
   <div class="page-header">
     <div>
       {%- if page == 'magicshelf' %}
       <span class="page-eyebrow">{{ ui.icon('sparkles', 'icon-sm') }}{{ _('Smart shelf') }}</span>
       <h1 class="page-title" id="books-heading">{% if shelf and shelf.icon %}<span aria-hidden="true">{{ shelf.icon }} </span>{% endif %}{{ shelf.name if shelf else title }}</h1>
       {%- elif is_home or page == 'library' %}
-      <h1 class="page-title" id="books-heading">{{ _('Library') }}</h1>
+      <h1 class="page-title" id="books-heading">{% if page == 'library' %}<span class="minimal-eyebrow minimal-only">{{ _('Your collection') }}</span>{{ _('All books') }}{% else %}{{ _('Library') }}{% endif %}</h1>
       {%- else %}
       <h1 class="page-title" id="books-heading">{{ title }}</h1>
       {%- endif %}
