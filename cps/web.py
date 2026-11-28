@@ -544,7 +544,7 @@ def render_books_list(data, sort_param, book_id, page):
         koreader_last_sync = None
         passage = None
         if website == "newest" and page == 1 and not current_user.is_anonymous:
-            continue_reading = reading_overview.get_continue_reading(current_user.id)
+            continue_reading = reading_overview.get_continue_reading(current_user.id, user=current_user)
             # Use the same format detection and viewer permission as the book detail page.
             # Prefer reflowable formats that support cross-device resume.
             if current_user.role_viewer():
