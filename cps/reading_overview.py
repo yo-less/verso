@@ -17,7 +17,7 @@ from .progress_syncing.models import KOSyncProgress
 log = logger.create()
 
 
-def get_continue_reading(user_id, limit=6):
+def get_continue_reading(user_id, limit=6, user=None):
     """Books the user is reading, most recently touched first, with Kobo progress when known.
 
     Returns a list of dicts: {book, progress (int percent or None), minutes_left (int or None)}.
@@ -58,6 +58,15 @@ def get_continue_reading(user_id, limit=6):
 
     items = [{"book": book, "progress": states[book.id][1], "minutes_left": states[book.id][2],
               "touched": states[book.id][0]} for book in books]
+    # Home and the reader must use the same resolved position, not the
+    # compatibility table alone. Keep reading-status and visibility filters intact.
+    if user is not None:
+        for item in items:
+            resolved = get_book_progress(user, item["book"].id)
+            if resolved:
+                item["progress"] = max(0, min(100, int(round(resolved["percent"]))))
+                if resolved["when"]:
+                    item["touched"] = resolved["when"].replace(tzinfo=None)
     items.sort(key=lambda item: item["touched"], reverse=True)
     return items[:limit]
 
