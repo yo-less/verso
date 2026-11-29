@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import os
+import sqlite3
 import subprocess
 import tempfile
 import threading
@@ -45,7 +46,7 @@ def navigation():
         try:
             with store.connect(db_path()) as db:
                 enabled = bool(settings(db)["enabled"])
-        except OSError:
+        except (OSError, sqlite3.Error):
             pass
     return dict(newsstand_enabled=enabled)
 
@@ -128,7 +129,7 @@ def read(issue_id):
         magazine_pdf=True, pdf_url=url_for("newsstand.pdf", issue_id=issue_id),
         pdf_back=url_for("newsstand.publication", name=row["publication"]),
         pdf_progress_url=url_for("newsstand.progress", issue_id=issue_id),
-        pdf_resume_page=progress["page"] if progress else 1)
+        pdf_resume_page=progress["page"] if progress else 1, page="newsstand")
 
 
 @newsstand.get("/pdf/<issue_id>")
@@ -138,7 +139,7 @@ def pdf(issue_id):
     with store.connect(db_path()) as db:
         _, path = issue_file(db, issue_id)
     response = send_file(path, mimetype="application/pdf", conditional=True, etag=True, max_age=3600)
-    response.headers["Cache-Control"] = "private, max-age=3600"
+    response.headers["Cache-Control"] = "private, no-cache"
     response.headers["Accept-Ranges"] = "bytes"
     return response
 

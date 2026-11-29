@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.unit
+
 spec = importlib.util.spec_from_file_location("newsstand_store", Path(__file__).resolve().parents[2] / "cps/newsstand_store.py")
 store = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(store)

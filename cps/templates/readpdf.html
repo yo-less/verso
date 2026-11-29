@@ -50,7 +50,7 @@ See https://github.com/adobe-type-tools/cmap-resources
       'resumePage': pdf_resume_page if magazine_pdf else none,
       'csrfToken': csrf_token() if magazine_pdf else none
     }|tojson }}</script>
-    <script src="{{ url_for('static', filename='js/reading/pdf-init.js', v='3') }}"></script>
+    <script src="{{ url_for('static', filename='js/reading/pdf-init.js', v='4') }}"></script>
 
     <script src="{{ url_for('static', filename='js/libs/viewer.mjs') }}" type="module"></script>
 

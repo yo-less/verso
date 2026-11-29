@@ -207,6 +207,7 @@ RUN \
   apt-get install -y --no-install-recommends \
   imagemagick \
   ghostscript \
+  poppler-utils \
   libldap2 \
   libmagic1 \
   libsasl2-2 \

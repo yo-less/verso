@@ -60,7 +60,7 @@
 <section class="section" aria-labelledby="config-h">
   <h2 id="config-h">{{ _('Configuration') }}</h2>
   <div class="card-grid">
-    {% if 'newsstand.manage' in request.url_rule.endpoint or newsstand_enabled is defined %}<a class="card card-link" href="{{ url_for('newsstand.manage') }}"><span class="icon-tile icon-tile--neutral">{{ ui.icon('book-open') }}</span><span class="card-title">Newsstand</span><span class="card-subtitle">Magazine folder, scans and metadata.</span></a>{% endif %}
+    {% if newsstand_enabled is defined %}<a class="card card-link" href="{{ url_for('newsstand.manage') }}"><span class="icon-tile icon-tile--neutral">{{ ui.icon('book-open') }}</span><span class="card-title">Newsstand</span><span class="card-subtitle">Magazine folder, scans and metadata.</span></a>{% endif %}
     <a class="card card-link" href="{{ url_for('admin.branding_settings') }}"><span class="icon-tile">{{ ui.icon('sliders') }}</span><span class="card-title">Branding</span><span class="card-subtitle">Site name, logos, login colours and decoration.</span></a>
     <a class="card card-link" href="{{ url_for('cwa_settings.set_cwa_settings') }}" id="cwa-settings">
       <span class="icon-tile">{{ ui.icon('zap') }}</span>

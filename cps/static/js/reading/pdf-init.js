@@ -3,8 +3,11 @@
 (function () {
   "use strict";
   var cfg = JSON.parse(document.getElementById("pdf-config").textContent);
-  if (cfg.progressUrl && cfg.resumePage && !location.hash) {
-    history.replaceState(null, "", "#page=" + cfg.resumePage);
+  var requestedPage = cfg.progressUrl ? Number(cfg.resumePage) || 1 : 1;
+  if (cfg.progressUrl) {
+    var hashPage = new URLSearchParams(location.hash.slice(1)).get("page");
+    if (hashPage && /^\d+$/.test(hashPage)) requestedPage = Math.max(1, Number(hashPage));
+    else if (!location.hash) history.replaceState(null, "", "#page=" + requestedPage);
   }
   window.addEventListener("webviewerloaded", function () {
     var o = window.PDFViewerApplicationOptions;
@@ -70,11 +73,13 @@
           headers:{"Content-Type":"application/json","X-CSRFToken":cfg.csrfToken},
           body:JSON.stringify(payload)}).catch(function(){});
       }
-      app.eventBus.on("pagerendered", function () {
-        if (!ready || started) return;
-        if (viewer.currentPageNumber !== Math.min(cfg.resumePage || 1, app.pagesCount) && !location.hash) return;
+      app.eventBus.on("pagerendered", function (event) {
+        if (!ready || started || !app.pagesCount) return;
+        var target = Math.min(requestedPage, app.pagesCount);
+        // Do not overwrite a server bookmark while the initial cover is rendering.
+        if (event.pageNumber !== target) return;
         started = true;
-        lastPage = viewer.currentPageNumber;
+        lastPage = target;
         pending = {page:lastPage,pages:app.pagesCount};
         saveTimer = setTimeout(flush,700);
       });
