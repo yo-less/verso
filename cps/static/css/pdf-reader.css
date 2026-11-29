@@ -1,0 +1,84 @@
+/* Verso's reading surface; the bundled PDF.js viewer and page pixels remain intact. */
+html.verso-pdf {
+  color-scheme: light;
+  --verso-pdf-paper: #eeeae2;
+  --verso-pdf-chrome: #faf8f3;
+  --verso-pdf-line: #ddd7cd;
+  --verso-pdf-ink: #393730;
+  --verso-pdf-hover: #e8e3da;
+  --verso-pdf-shadow: 0 2px 9px #423c3020;
+  --verso-pdf-header-height: 44px;
+  --verso-pdf-top: 76px;
+}
+html.verso-pdf[data-theme="dark"] {
+  color-scheme: dark;
+  --verso-pdf-paper: #292a2b;
+  --verso-pdf-chrome: #333434;
+  --verso-pdf-line: #454646;
+  --verso-pdf-ink: #e4e1dc;
+  --verso-pdf-hover: #414242;
+  --verso-pdf-shadow: 0 2px 12px #0005;
+}
+html.verso-pdf:is([data-theme="light"],[data-theme="dark"]) {
+  --body-bg-color: var(--verso-pdf-paper);
+  --toolbar-bg-color: var(--verso-pdf-chrome);
+  --sidebar-toolbar-bg-color: var(--verso-pdf-chrome);
+  --sidebar-narrow-bg-color: var(--verso-pdf-chrome);
+  --toolbar-border-color: var(--verso-pdf-line);
+  --toolbar-box-shadow: none;
+  --toolbar-border-bottom: 1px solid var(--verso-pdf-line);
+  --toolbar-icon-bg-color: var(--verso-pdf-ink);
+  --toolbar-icon-hover-bg-color: var(--verso-pdf-ink);
+  --button-hover-color: var(--verso-pdf-hover);
+  --main-color: var(--verso-pdf-ink);
+  --doorhanger-bg-color: var(--verso-pdf-chrome);
+}
+html.verso-pdf, html.verso-pdf body, html.verso-pdf:fullscreen {
+  background: var(--verso-pdf-paper);
+}
+.verso-pdf #mainContainer { min-width:0; }
+.verso-pdf #toolbarContainer { height:var(--verso-pdf-top); border:0; }
+.verso-pdf #toolbarViewer { border-bottom:1px solid var(--verso-pdf-line); box-sizing:border-box; }
+.verso-pdf #viewerContainer { inset-block-start:var(--verso-pdf-top); background:var(--verso-pdf-paper); }
+.verso-pdf #sidebarContainer { inset-block-start:var(--verso-pdf-top); border-color:var(--verso-pdf-line); }
+.verso-pdf :is(.findbar,.secondaryToolbar,.editorParamsToolbar) { top:var(--verso-pdf-top); }
+.verso-pdf .pdfViewer .page { border-image:none; }
+.verso-pdf .pdfViewer .page .canvasWrapper { box-shadow:var(--verso-pdf-shadow); }
+.verso-pdf .verso-pdf-header {
+  display:flex; align-items:center; gap:8px; height:var(--verso-pdf-header-height);
+  padding:0 12px; border-bottom:1px solid var(--verso-pdf-line); box-sizing:border-box;
+  color:var(--verso-pdf-ink); font:14px system-ui,sans-serif;
+}
+.verso-pdf .verso-pdf-title { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-family:Georgia,serif; font-size:15px; }
+.verso-pdf :is(.verso-pdf-header button,.verso-pdf-header select,.verso-pdf-back,#versoPdfFocusControls button) {
+  box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+  min-height:32px; border:1px solid transparent; border-radius:5px; padding:4px 8px;
+  color:var(--verso-pdf-ink); background:transparent; font:inherit; text-decoration:none; cursor:pointer;
+}
+.verso-pdf .verso-pdf-header select { max-width:min(45vw,240px); background:var(--verso-pdf-chrome); border-color:var(--verso-pdf-line); }
+.verso-pdf :is(.verso-pdf-header button,.verso-pdf-back,#versoPdfFocusControls button):hover { background:var(--verso-pdf-hover); }
+.verso-pdf :is(.verso-pdf-header button,.verso-pdf-header select,.verso-pdf-back,#versoPdfFocusControls button):focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.verso-pdf .verso-pdf-header :disabled { opacity:.45; cursor:default; }
+.verso-pdf #editorModeButtons, .verso-pdf #editorModeSeparator { display:none; }
+.verso-pdf #presentationMode { display:none; }
+.verso-pdf #versoPdfFocusControls[hidden] { display:none; }
+.verso-pdf #versoPdfFocusControls {
+  position:fixed; inset:auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) auto;
+  z-index:10001; display:flex; gap:2px; background:var(--verso-pdf-chrome);
+  color:var(--verso-pdf-ink); border:1px solid var(--verso-pdf-line); border-radius:8px;
+  padding:3px; font:12px system-ui,sans-serif; box-shadow:var(--verso-pdf-shadow);
+}
+.verso-pdf.verso-pdf-focus:not(.verso-pdf-controls-open) #mainContainer > .toolbar,
+.verso-pdf.verso-pdf-focus:not(.verso-pdf-controls-open) #sidebarContainer,
+.verso-pdf.verso-pdf-focus:not(.verso-pdf-controls-open) :is(.findbar,.secondaryToolbar,.editorParamsToolbar) { display:none; }
+.verso-pdf.verso-pdf-focus:not(.verso-pdf-controls-open) #viewerContainer { inset:0 !important; }
+@media(max-width:600px) {
+  .verso-pdf { --verso-pdf-header-height:44px; }
+  .verso-pdf .verso-pdf-header { gap:3px; padding:0 5px; }
+  .verso-pdf .verso-pdf-title { font-size:13px; }
+  .verso-pdf .verso-pdf-header select { max-width:42vw; font-size:12px; padding-inline:3px; }
+  .verso-pdf #toolbarViewerMiddle { position:static; transform:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .verso-pdf #viewerContainer { transition:none; }
+}

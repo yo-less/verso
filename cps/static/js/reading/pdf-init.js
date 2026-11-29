@@ -14,5 +14,125 @@
     o.set("imageResourcesPath", cfg.imageResourcesPath);
     o.set("workerSrc", cfg.workerSrc);
     o.set("defaultUrl", cfg.defaultUrl);
+    if (document.documentElement.classList.contains("verso-pdf")) {
+      o.set("viewerCssTheme", document.documentElement.dataset.theme === "dark" ? 2 : 1);
+      o.set("enableScripting", false);
+      o.set("isEvalSupported", false);
+      window.PDFViewerApplication.initializedPromise.then(initVersoPdf);
+    }
   });
+
+  function initVersoPdf() {
+    var app = window.PDFViewerApplication, viewer = app.pdfViewer;
+    var root = document.documentElement;
+    var layout = document.getElementById("versoPdfLayout");
+    var fit = document.getElementById("versoPdfFit");
+    var fullscreen = document.getElementById("versoPdfFullscreen");
+    var focusControls = document.getElementById("versoPdfFocusControls");
+    var showControls = document.getElementById("versoPdfShowControls");
+    var exit = document.getElementById("versoPdfExitFocus");
+    var container = document.getElementById("viewerContainer");
+    if (!layout || !viewer) return;
+    // PDF.js 4.5 ScrollMode and SpreadMode values; native rendering queue retained.
+    var modes = {vertical:[0,0], horizontal:[1,0], spreads:[0,2], paired:[0,1], page:[3,0]};
+    var ready = false, nativeFullscreen = false, focus = false;
+    function syncLayout() {
+      layout.value = Object.keys(modes).find(function (key) {
+        return modes[key][0] === viewer.scrollMode && modes[key][1] === viewer.spreadMode;
+      }) || "other";
+    }
+    function restorePage(page, fitPage) {
+      requestAnimationFrame(function () {
+        if (!ready) return;
+        if (fitPage) viewer.currentScaleValue = "page-fit";
+        if (viewer.currentPageNumber !== page) viewer.currentPageNumber = page;
+        viewer.scrollPageIntoView({pageNumber:page});
+        viewer.update();
+      });
+    }
+    function enable() {
+      ready = true;
+      layout.disabled = fit.disabled = fullscreen.disabled = false;
+      syncLayout();
+    }
+    app.eventBus.on("documentinit", enable);
+    app.eventBus.on("scrollmodechanged", syncLayout);
+    app.eventBus.on("spreadmodechanged", syncLayout);
+    if (app.isInitialViewSet && app.pdfDocument) enable();
+    layout.addEventListener("change", function () {
+      var mode = modes[layout.value];
+      if (!ready || !mode) return;
+      var page = viewer.currentPageNumber;
+      // Drop incompatible spread grouping before switching to horizontal.
+      if (mode[1] === 0) viewer.spreadMode = 0;
+      viewer.scrollMode = mode[0];
+      viewer.spreadMode = mode[1];
+      restorePage(page, true);
+      syncLayout();
+    });
+    fit.addEventListener("click", function () {
+      if (ready) restorePage(viewer.currentPageNumber, true);
+    });
+    function setFocus(active) {
+      if (focus === active) return;
+      var page = viewer.currentPageNumber;
+      focus = active;
+      root.classList.toggle("verso-pdf-focus", active);
+      root.classList.remove("verso-pdf-controls-open");
+      focusControls.hidden = !active;
+      showControls.setAttribute("aria-expanded", "false");
+      if (active) {
+        app.pdfSidebar?.close();
+        app.secondaryToolbar?.close();
+        app.findBar?.close();
+        exit.focus({preventScroll:true});
+      } else {
+        fullscreen.focus({preventScroll:true});
+      }
+      restorePage(page, false);
+    }
+    fullscreen.addEventListener("click", async function () {
+      if (!ready) return;
+      if (focus) {
+        if (document.fullscreenElement === root) await document.exitFullscreen();
+        else setFocus(false);
+        return;
+      }
+      setFocus(true);
+      if (root.requestFullscreen) {
+        try { await root.requestFullscreen(); nativeFullscreen = true; }
+        catch (e) { /* Browser denied fullscreen: distraction-free in-tab fallback. */ }
+      }
+    });
+    document.addEventListener("fullscreenchange", function () {
+      if (document.fullscreenElement === root) nativeFullscreen = true;
+      else if (nativeFullscreen) { nativeFullscreen = false; setFocus(false); }
+    });
+    exit.addEventListener("click", function () {
+      if (document.fullscreenElement === root) document.exitFullscreen().catch(function(){setFocus(false);});
+      else setFocus(false);
+    });
+    showControls.addEventListener("click", function () {
+      var page = viewer.currentPageNumber;
+      var open = root.classList.toggle("verso-pdf-controls-open");
+      showControls.setAttribute("aria-expanded", String(open));
+      if (!open) { app.pdfSidebar?.close(); app.secondaryToolbar?.close(); app.findBar?.close(); }
+      restorePage(page, false);
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && focus && !document.fullscreenElement &&
+          !document.querySelector("dialog[open]")) setFocus(false);
+    });
+    // Standard mouse wheel scrolls the horizontal strip, but leave native
+    // trackpad horizontal movement, pinch zoom and vertical panning alone.
+    container.addEventListener("wheel", function (event) {
+      if (!ready || viewer.scrollMode !== 1 || event.ctrlKey || event.metaKey ||
+          Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
+          container.scrollHeight > container.clientHeight + 4) return;
+      if (container.scrollWidth <= container.clientWidth) return;
+      var delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? container.clientWidth : 1);
+      container.scrollLeft += delta;
+      event.preventDefault();
+    }, {passive:false});
+  }
 })();
