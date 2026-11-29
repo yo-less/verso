@@ -17,6 +17,11 @@
     var scrollbars = false;
     try { scrollbars = localStorage.getItem("verso-pdf-scrollbars") === "show"; } catch (e) {}
     document.documentElement.dataset.versoPdfScrollbars = scrollbars ? "show" : "hide";
+    var scrollSpeed = 1.75;
+    try {
+      var storedSpeed = Number(localStorage.getItem("verso-pdf-scroll-speed"));
+      if ([1,1.75,2.5,3.5].includes(storedSpeed)) scrollSpeed = storedSpeed;
+    } catch (e) {}
   }
   if (cfg.progressUrl) {
     var hashPage = new URLSearchParams(location.hash.slice(1)).get("page");
@@ -63,13 +68,61 @@
     // Keep PDF.js's original event handlers, permissions and accessibility state.
     // Move the actual controls rather than duplicate them or dispatch synthetic clicks.
     var right = document.getElementById("toolbarViewerRight");
+    var left = document.getElementById("toolbarViewerLeft");
+    var middle = document.getElementById("toolbarViewerMiddle");
+    var documentTools = document.getElementById("versoPdfDocumentTools");
+    var annotations = document.getElementById("versoPdfAnnotationTools");
+    var preferences = document.getElementById("versoPdfPreferences");
+    var tools = document.getElementById("versoPdfTools");
+    var toolsToggle = document.getElementById("versoPdfToolsToggle");
+    var hideToolbar = document.getElementById("versoPdfHideToolbar");
+    function move(id, target) {
+      var el = document.getElementById(id);
+      if (el && target) target.appendChild(el);
+      return el;
+    }
     ["firstPage","lastPage","pageRotateCcw","pageRotateCw","cursorSelectTool","cursorHandTool","viewBookmark","documentProperties"].forEach(function(id) {
       var control = document.getElementById(id);
       if (!control || !right) return;
       control.classList.remove("secondaryToolbarButton", "visibleMediumView");
       control.classList.add("toolbarButton", "verso-direct-tool");
       if (control.title) control.setAttribute("aria-label",control.title);
-      right.appendChild(control);
+      (["cursorSelectTool","cursorHandTool"].includes(id) ? right : documentTools).appendChild(control);
+    });
+    // Primary bar: identity, navigation, zoom, layout and view. The expansion
+    // keeps document and annotation actions directly on the toolbar.
+    move("previous",left);
+    var pageInput = document.getElementById("pageNumber");
+    left.appendChild(pageInput.parentElement);
+    move("numPages",left);
+    move("next",left);
+    var emptyNav = left.querySelector(".splitToolbarButton");
+    if (emptyNav) emptyNav.hidden = true;
+    var spacer = left.querySelector(".toolbarButtonSpacer");
+    if (spacer) spacer.hidden = true;
+    move("versoPdfFit",middle);
+    right.insertBefore(layout,right.firstChild);
+    move("versoPdfScrollbars",right);
+    move("versoPdfFullscreen",right);
+    right.appendChild(toolsToggle);
+    move("print",documentTools);
+    move("download",documentTools);
+    move("editorModeButtons",annotations);
+    var qualityField = document.getElementById("versoPdfQuality");
+    var qualityLabel = document.createElement("label");
+    qualityLabel.htmlFor = qualityField.id;
+    qualityLabel.textContent = qualityField.getAttribute("aria-label");
+    preferences.insertBefore(qualityLabel,preferences.children[1]);
+    preferences.insertBefore(qualityField,document.getElementById("versoPdfSpeedLabel"));
+    toolsToggle.addEventListener("click",function(){
+      tools.hidden = !tools.hidden;
+      toolsToggle.setAttribute("aria-expanded",String(!tools.hidden));
+    });
+    var speedSelect = document.getElementById("versoPdfScrollSpeed");
+    speedSelect.value = String(scrollSpeed);
+    speedSelect.addEventListener("change",function(){
+      scrollSpeed = Number(speedSelect.value);
+      try { localStorage.setItem("verso-pdf-scroll-speed",String(scrollSpeed)); } catch(e) {}
     });
     // Use the same outline icon sprite as Verso's library. Retain the original
     // button identities, localized labels, disabled state and native handlers.
@@ -128,7 +181,7 @@
     };
     if (window.ResizeObserver) new ResizeObserver(resize).observe(toolbar);
     resize();
-    var ready = false, nativeFullscreen = false, focus = false;
+    var ready = false, nativeFullscreen = false, focus = false, fullscreenBusy = false;
     function syncLayout() {
       layout.value = Object.keys(modes).find(function (key) {
         return modes[key][0] === viewer.scrollMode && modes[key][1] === viewer.spreadMode;
@@ -196,66 +249,83 @@
     fit.addEventListener("click", function () {
       if (ready) restorePage(viewer.currentPageNumber, true);
     });
-    function setFocus(active) {
-      if (focus === active) return;
-      var page = viewer.currentPageNumber;
-      focus = active;
-      root.classList.toggle("verso-pdf-focus", active);
-      root.classList.toggle("verso-pdf-controls-open", active);
-      focusControls.hidden = !active;
-      showControls.setAttribute("aria-expanded", "true");
-      showControls.textContent = showControls.dataset.hideLabel || "Hide toolbar";
-      fullscreen.setAttribute("aria-pressed",String(active));
-      if (active) {
-        app.secondaryToolbar?.close();
-        fullscreen.focus({preventScroll:true});
-      } else {
-        fullscreen.focus({preventScroll:true});
+    function setToolbarVisible(visible) {
+      root.classList.toggle("verso-pdf-controls-open",visible);
+      focusControls.hidden = visible || !focus;
+      showControls.setAttribute("aria-expanded",String(visible));
+      showControls.textContent = showControls.dataset.showLabel || "Show toolbar";
+      if (!visible) {
+        app.pdfSidebar?.close(); app.secondaryToolbar?.close(); app.findBar?.close();
+        showControls.focus({preventScroll:true});
       }
-      restorePage(page, false);
     }
-    fullscreen.addEventListener("click", async function () {
-      if (!ready) return;
-      if (focus) {
-        if (document.fullscreenElement === root) await document.exitFullscreen();
-        else setFocus(false);
-        return;
+    function setFocus(active) {
+      focus = active;
+      root.classList.toggle("verso-pdf-focus",active);
+      fullscreen.setAttribute("aria-pressed",String(active));
+      hideToolbar.hidden = !active;
+      setToolbarVisible(true);
+    }
+    async function toggleFullscreen() {
+      if (!ready || fullscreenBusy) return;
+      fullscreenBusy = true;
+      try {
+        if (document.fullscreenElement === root) {
+          await document.exitFullscreen();
+          setFocus(false);
+        } else if (focus) {
+          setFocus(false);
+        } else if (root.requestFullscreen) {
+          try {
+            await root.requestFullscreen();
+            nativeFullscreen = true;
+            setFocus(true);
+          } catch (e) { setFocus(true); } // In-tab fallback if browser denies the API.
+        } else setFocus(true);
+      } finally { fullscreenBusy = false; }
+    }
+    fullscreen.addEventListener("click",toggleFullscreen);
+    document.addEventListener("fullscreenchange",function(){
+      if (document.fullscreenElement === root) {
+        nativeFullscreen = true;
+        setFocus(true);
+      } else if (nativeFullscreen) {
+        nativeFullscreen = false;
+        setFocus(false);
       }
-      setFocus(true);
-      if (root.requestFullscreen) {
-        try { await root.requestFullscreen(); nativeFullscreen = true; }
-        catch (e) { /* Browser denied fullscreen: distraction-free in-tab fallback. */ }
-      }
     });
-    document.addEventListener("fullscreenchange", function () {
-      if (document.fullscreenElement === root) nativeFullscreen = true;
-      else if (nativeFullscreen) { nativeFullscreen = false; setFocus(false); }
-    });
-    exit.addEventListener("click", function () {
-      if (document.fullscreenElement === root) document.exitFullscreen().catch(function(){setFocus(false);});
-      else setFocus(false);
-    });
-    showControls.addEventListener("click", function () {
-      var page = viewer.currentPageNumber;
-      var open = root.classList.toggle("verso-pdf-controls-open");
-      showControls.setAttribute("aria-expanded", String(open));
-      showControls.textContent = open ? (showControls.dataset.hideLabel || "Hide toolbar") : (showControls.dataset.showLabel || "Show toolbar");
-      if (!open) { app.pdfSidebar?.close(); app.secondaryToolbar?.close(); app.findBar?.close(); }
-      restorePage(page, false);
-    });
-    document.addEventListener("keydown", function (event) {
+    // Some desktop browsers reserve F11 before the page sees it. In that case
+    // the browser's own fullscreen still displays exactly the normal toolbar.
+    window.addEventListener("keydown",function(event){
+      if (event.key !== "F11" || event.altKey || event.ctrlKey || event.metaKey ||
+          event.shiftKey || !ready || app.overlayManager?.active) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!event.repeat) toggleFullscreen();
+    },true);
+    hideToolbar.addEventListener("click",function(){ if (focus) setToolbarVisible(false); });
+    showControls.addEventListener("click",function(){ setToolbarVisible(true); fullscreen.focus({preventScroll:true}); });
+    exit.addEventListener("click",toggleFullscreen);
+    document.addEventListener("keydown",function(event){
       if (event.key === "Escape" && focus && !document.fullscreenElement &&
           !document.querySelector("dialog[open]")) setFocus(false);
     });
-    // Standard mouse wheel scrolls the horizontal strip, but leave native
-    // trackpad horizontal movement, pinch zoom and vertical panning alone.
-    container.addEventListener("wheel", function (event) {
-      if (!ready || viewer.scrollMode !== 1 || event.ctrlKey || event.metaKey ||
-          Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
-          container.scrollHeight > container.clientHeight + 4) return;
-      if (container.scrollWidth <= container.clientWidth) return;
-      var delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? container.clientWidth : 1);
-      container.scrollLeft += delta;
+    // Accelerate conventional wheel scrolling without touching Ctrl/Cmd zoom,
+    // native two-axis trackpad gestures, or PDF.js's single-page navigation.
+    container.addEventListener("wheel",function(event){
+      if (!ready || event.defaultPrevented || viewer.scrollMode === 3 || event.ctrlKey ||
+          event.metaKey || event.shiftKey || event.altKey ||
+          Math.abs(event.deltaX) >= Math.abs(event.deltaY) || !event.deltaY) return;
+      var horizontal = viewer.scrollMode === 1 &&
+        container.scrollHeight <= container.clientHeight + 4 &&
+        container.scrollWidth > container.clientWidth;
+      var coarse = event.deltaMode !== 0 || Math.abs(event.deltaY) >= 48;
+      if (!horizontal && (!coarse || scrollSpeed === 1 || container.scrollHeight <= container.clientHeight)) return;
+      var span = horizontal ? container.clientWidth : container.clientHeight;
+      var pixels = event.deltaY * (event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? span : 1);
+      var amount = pixels * (coarse ? scrollSpeed : 1);
+      if (horizontal) container.scrollLeft += amount;
+      else container.scrollTop += amount;
       event.preventDefault();
     }, {passive:false});
   }
