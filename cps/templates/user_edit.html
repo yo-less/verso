@@ -516,6 +516,11 @@
   </section>
   {%- endif %}
 
+  {% if not new_user and not is_anon and reference_enabled is defined %}
+  <section class="card"><h2 class="card-title">{{ _('Optional sections') }}</h2>
+  {% if is_admin_view %}<p class="muted">{{ _('Manage this account’s Newsstand and Reference access.') }}</p><a class="btn" href="{{ url_for('reference.access',user_id=content.id) }}">{{ _('Section access') }}</a>
+  {% elif profile and current_user.role_viewer() %}<p class="muted">{{ _('Hide optional sections you do not use.') }}</p><a class="btn" href="{{ url_for('reference.navigation_preferences') }}">{{ _('Navigation preferences') }}</a>{% endif %}
+  </section>{% endif %}
   <div class="form-actions form-actions--sticky">
     <button class="btn btn-primary" type="submit" form="user-form" id="user_submit">{{ _('Save') }}</button>
     {%- if not profile %}<a class="btn" href="{{ url_for('admin.admin') }}">{{ _('Cancel') }}</a>{% endif %}

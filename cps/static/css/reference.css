@@ -1,0 +1,13 @@
+.reference-filter{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:16px 0}
+.reference-filter .search-box{min-width:200px;max-width:600px}
+.reference-collections,.reference-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:16px 0}
+.reference-collections{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.reference-resource{display:flex;flex-direction:column;gap:10px;min-width:0}
+.reference-resource h3{font:600 17px/1.4 var(--font-sans);overflow-wrap:anywhere}
+.reference-document{display:flex;align-items:center;gap:10px;color:var(--text);padding:9px;border:1px solid var(--border);border-radius:var(--radius-sm)}
+.reference-document:hover{background:var(--surface-hover);color:var(--text)}
+.reference-doc-name{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.reference-doc-name strong{font-weight:500}
+.reference-users,.reference-edit-form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.reference-edit-form label{display:flex;flex-direction:column;gap:4px;min-width:120px;font-size:12px}
+.reference-edit td:first-child{max-width:330px;overflow-wrap:anywhere}

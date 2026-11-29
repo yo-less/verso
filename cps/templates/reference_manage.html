@@ -1,0 +1,21 @@
+{% extends "layout.html" %}
+{% block header %}<link rel="stylesheet" href="{{ url_for('static',filename='css/reference.css',v='1') }}">{% endblock %}
+{% block body %}
+<div class="page-header"><div><a href="{{ url_for('admin.admin') }}">← {{ _('Administration') }}</a><h1 class="page-title">{{ _('Manage Reference') }}</h1></div>{% if state.enabled %}<a class="btn" href="{{ url_for('reference.index') }}">{{ _('Open Reference') }}</a>{% endif %}</div>
+<section class="card"><h2>{{ _('Reference directory') }}</h2><p class="muted">Mount your existing folder read-only at <code>{{ mount_path }}</code>. First-level folders are permission boundaries. Subfolders group related documents. Arbitrary filenames are supported.</p>
+<form method="post" class="reference-filter">{{ ui.csrf_field() }}<input type="hidden" name="action" value="settings">
+<label class="check"><input type="checkbox" name="enabled" value="1"{% if state.enabled %} checked{% endif %}>{{ _('Enable Reference') }}</label>
+<label>{{ _('Relative subdirectory') }} <input class="input" name="subdir" value="{{ state.subdir }}"></label>
+<button class="btn btn-primary">{{ _('Save settings') }}</button></form>
+<p class="muted small">Changing the scan root revokes existing collection grants. Originals are never renamed or moved.</p>
+<form method="post" class="reference-filter">{{ ui.csrf_field() }}<input type="hidden" name="action" value="scan"><button class="btn">{{ _('Scan PDFs') }}</button><span class="muted">{{ rows|length }} {{ _('documents indexed') }}</span></form></section>
+<section class="section"><h2>{{ _('Section and collection access') }}</h2><p class="muted">Reference is disabled for ordinary users unless explicitly granted. Administrators can access all enabled collections. Newsstand permissions can also be managed here.</p>
+<div class="reference-users">{% for user in users %}<a class="btn" href="{{ url_for('reference.access',user_id=user.id) }}">{{ user.name }}{% if user.role_admin() %} · Admin{% endif %}</a>{% endfor %}</div></section>
+<section class="section"><h2>{{ _('Indexed resources') }}</h2><p class="muted">Assign the same resource group to a textbook and its companion PDFs within a collection. To restrict solutions separately, put them in a separate first-level folder.</p>
+<div class="table-wrap"><table class="table reference-edit"><thead><tr><th>{{ _('Collection / file') }}</th><th>{{ _('Resource details') }}</th></tr></thead><tbody>
+{% for doc in rows %}<tr><td><strong>{{ doc.collection }}</strong><p class="small muted">{{ doc.path }}</p></td><td><form method="post" class="reference-edit-form">{{ ui.csrf_field() }}<input type="hidden" name="action" value="edit"><input type="hidden" name="doc_id" value="{{ doc.id }}">
+<label>{{ _('Title') }}<input class="input" name="title" value="{{ doc.title }}" required maxlength="250"></label>
+<label>{{ _('Resource group') }}<input class="input" name="group_name" value="{{ doc.group_name }}" required maxlength="250"></label>
+<label>{{ _('Type') }}<select name="kind" class="input">{% for kind in kinds %}<option{% if doc.kind==kind %} selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label><button class="btn btn-sm">{{ _('Save') }}</button></form></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

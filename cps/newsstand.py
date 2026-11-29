@@ -42,7 +42,8 @@ def settings(db):
 @newsstand.app_context_processor
 def navigation():
     enabled = False
-    if current_user.is_authenticated and not current_user.is_anonymous and current_user.role_viewer() and db_path().is_file():
+    from .reference import optional_section
+    if optional_section(current_user,"newsstand",visible=True) and db_path().is_file():
         try:
             with store.connect(db_path()) as db:
                 enabled = bool(settings(db)["enabled"])
@@ -52,6 +53,9 @@ def navigation():
 
 
 def available(db):
+    from .reference import optional_section
+    if not optional_section(current_user,"newsstand"):
+        abort(403)
     state = settings(db)
     if not state["enabled"]:
         abort(404)
@@ -140,7 +144,7 @@ def pdf(issue_id):
     with store.connect(db_path()) as db:
         _, path = issue_file(db, issue_id)
     response = send_file(path, mimetype="application/pdf", conditional=True, etag=True, max_age=3600)
-    response.headers["Cache-Control"] = "private, no-cache"
+    response.headers["Cache-Control"] = "private, no-store"
     response.headers["Accept-Ranges"] = "bytes"
     return response
 
@@ -176,7 +180,7 @@ def cover(issue_id):
         finally:
             _cover_slots.release()
     response = send_file(target, mimetype="image/jpeg", conditional=True, max_age=86400)
-    response.headers["Cache-Control"] = "private, max-age=86400"
+    response.headers["Cache-Control"] = "private, no-store"
     return response
 
 

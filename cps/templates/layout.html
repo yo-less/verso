@@ -34,7 +34,7 @@
   <link rel="manifest" href="{{ url_for('admin.branding_manifest') }}">
   <link rel="preload" href="{{ url_for('static', filename='fonts/geist-latin-wght-normal.woff2').split('?')[0] }}" as="font" type="font/woff2" crossorigin>
   <script src="{{ url_for('static', filename='js/theme-init.js') }}"></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='20261129-2') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='20261129-3') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/themes.css') }}">
   <script src="{{ url_for('static', filename='js/minimal-shell.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/minimal-shell.css', v='20261129-2') }}">
@@ -69,6 +69,7 @@
     <button type="button" class="btn btn-ghost minimal-sidebar-close" data-minimal-toggle aria-controls="sidebar" aria-expanded="true">{{ ui.icon('x') }}{{ _('Hide library sidebar') }}</button>
     <nav class="nav-group" aria-label="{{ _('Library') }}">
       {% if newsstand_enabled %}<a class="nav-link" href="{{ url_for('newsstand.index') }}"{% if page == 'newsstand' %} aria-current="page"{% endif %}>{{ ui.icon('book-open') }}<span class="nav-label">{{ _('Newsstand') }}</span></a>{% endif %}
+      {% if reference_enabled %}<a class="nav-link" href="{{ url_for('reference.index') }}"{% if page == 'reference' %} aria-current="page"{% endif %}>{{ ui.icon('folder') }}<span class="nav-label">{{ _('Reference') }}</span></a>{% endif %}
       <a class="nav-link minimal-only" href="{{ url_for('web.books_list', data='library', sort_param='stored') }}"{% if page == 'library' %} aria-current="page"{% endif %}>{{ ui.icon('book') }}<span class="nav-label">{{ _('All books') }}</span></a>
       {%- for element in sidebar %}
         {%- if element['id'] in library_ids and current_user.check_visibility(element['visibility']) and element['public'] %}
@@ -162,7 +163,7 @@
       <nav class="minimal-primary" aria-label="{{ _('Quick navigation') }}"><a href="{{ url_for('web.index') }}"{% if page == 'newest' %} aria-current="page"{% endif %}>{{ ui.icon('book-open') }}<span>{{ _('Home') }}</span></a>
       {% if minimal_discover.allowed %}<a href="{{ url_for('web.books_list', data='discover', sort_param='stored') }}"{% if page == 'discover' %} aria-current="page"{% endif %}>{{ ui.icon('shuffle') }}<span>{{ _('Discover') }}</span></a>{% endif %}
       {% if not current_user.is_anonymous %}<a href="{{ url_for('annotations.highlights_page') }}"{% if page in ['highlights','reading_stats','year_review'] %} aria-current="page"{% endif %}>{{ ui.icon('highlight') }}<span>{{ _('Journal') }}</span></a>{% endif %}
-      <a href="{{ url_for('web.books_list', data='library', sort_param='stored') }}"{% if minimal_library %} aria-current="page"{% endif %}>{{ ui.icon('grid') }}<span>{{ _('Library') }}</span></a>{% if newsstand_enabled %}<a href="{{ url_for('newsstand.index') }}"{% if page == 'newsstand' %} aria-current="page"{% endif %}>{{ ui.icon('book-open') }}<span>{{ _('Newsstand') }}</span></a>{% endif %}</nav>
+      <a href="{{ url_for('web.books_list', data='library', sort_param='stored') }}"{% if minimal_library %} aria-current="page"{% endif %}>{{ ui.icon('grid') }}<span>{{ _('Library') }}</span></a>{% if newsstand_enabled %}<a href="{{ url_for('newsstand.index') }}"{% if page == 'newsstand' %} aria-current="page"{% endif %}>{{ ui.icon('book-open') }}<span>{{ _('Newsstand') }}</span></a>{% endif %}{% if reference_enabled %}<a href="{{ url_for('reference.index') }}"{% if page == 'reference' %} aria-current="page"{% endif %}>{{ ui.icon('folder') }}<span>{{ _('Reference') }}</span></a>{% endif %}</nav>
       <button class="btn btn-ghost btn-icon menu-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false" aria-label="{{ _('Toggle Navigation') }}">{{ ui.icon('menu') }}</button>
       <form class="search-box" role="search" action="{{ url_for('search.simple_search') }}" method="get">
         {{ ui.icon('search') }}
@@ -270,7 +271,7 @@
   <nav class="bottom-nav minimal-bottom" aria-label="{{ _('Quick navigation') }}"><a href="{{ url_for('web.index') }}"{% if page == 'newest' %} aria-current="page"{% endif %}>{{ ui.icon('book-open') }}<span>{{ _('Home') }}</span></a>
       {% if minimal_discover.allowed %}<a href="{{ url_for('web.books_list', data='discover', sort_param='stored') }}"{% if page == 'discover' %} aria-current="page"{% endif %}>{{ ui.icon('shuffle') }}<span>{{ _('Discover') }}</span></a>{% endif %}
       {% if not current_user.is_anonymous %}<a href="{{ url_for('annotations.highlights_page') }}"{% if page in ['highlights','reading_stats','year_review'] %} aria-current="page"{% endif %}>{{ ui.icon('highlight') }}<span>{{ _('Journal') }}</span></a>{% endif %}
-      <a href="{{ url_for('web.books_list', data='library', sort_param='stored') }}"{% if minimal_library %} aria-current="page"{% endif %}>{{ ui.icon('grid') }}<span>{{ _('Library') }}</span></a>{% if newsstand_enabled %}<a href="{{ url_for('newsstand.index') }}"{% if page == 'newsstand' %} aria-current="page"{% endif %}>{{ ui.icon('book-open') }}<span>{{ _('Newsstand') }}</span></a>{% endif %}</nav>
+      <a href="{{ url_for('web.books_list', data='library', sort_param='stored') }}"{% if minimal_library %} aria-current="page"{% endif %}>{{ ui.icon('grid') }}<span>{{ _('Library') }}</span></a>{% if newsstand_enabled %}<a href="{{ url_for('newsstand.index') }}"{% if page == 'newsstand' %} aria-current="page"{% endif %}>{{ ui.icon('book-open') }}<span>{{ _('Newsstand') }}</span></a>{% endif %}{% if reference_enabled %}<a href="{{ url_for('reference.index') }}"{% if page == 'reference' %} aria-current="page"{% endif %}>{{ ui.icon('folder') }}<span>{{ _('Reference') }}</span></a>{% endif %}</nav>
   <nav class="bottom-nav legacy-bottom" aria-label="{{ _('Quick navigation') }}">
     <a href="{{ url_for('web.index') }}"{% if page == 'newest' %} aria-current="page"{% endif %}>{{ ui.icon('grid') }}{{ _('Library') }}</a>
     <a href="{{ url_for('search.advanced_search') }}"{% if page == 'advsearch' %} aria-current="page"{% endif %}>{{ ui.icon('search') }}{{ _('Search') }}</a>

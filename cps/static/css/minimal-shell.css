@@ -233,3 +233,8 @@ html[data-verso-layout="minimal"] .page-newest .minimal-reading-room .minimal-ho
 
 /* The open book's own cover is a static detail, not a browsing target. */
 html[data-verso-layout="minimal"] .detail-aside>.cover { transform:none; transition:none; }
+
+/* Optional sections can extend the primary navigation without crowding small screens. */
+html[data-verso-layout="minimal"] .minimal-primary:has(a[href*="/reference"]){gap:clamp(10px,1.25vw,22px)}
+html[data-verso-layout="minimal"] .bottom-nav.minimal-bottom{overflow-x:auto;scrollbar-width:none}
+html[data-verso-layout="minimal"] .bottom-nav.minimal-bottom>a{min-width:0;flex:1 0 auto}

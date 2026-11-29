@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% block body %}
+<div class="page-header"><div><a href="{{ url_for('web.profile') if personal else url_for('reference.manage') }}">← {{ _('Profile') if personal else _('Administration') }}</a><h1 class="page-title">{{ _('Navigation preferences') if personal else _('Section access') }}</h1><span class="page-subtitle">{{ target.name }}</span></div></div>
+<form method="post" class="card stack" style="max-width:700px">{{ ui.csrf_field() }}
+<h2>{{ _('Optional sections') }}</h2>
+{% if personal %}<p class="muted">Hide unused sections from navigation. This does not change access permissions. Home, Discover, Journal and Library retain their existing settings.</p>
+{% for key,label in [('newsstand','Newsstand'),('reference','Reference')] %}{% if flags[key] %}<label class="check"><input type="checkbox" name="{{ key }}" value="1"{% if visible[key] %} checked{% endif %}>{{ label }}</label>{% endif %}{% endfor %}
+{% else %}
+<p class="muted">These permissions apply to navigation, direct links and PDF requests. Viewer permission and instance settings are also required.</p>
+{% if target.role_admin() %}<p>{{ _('Administrators have access to every enabled collection.') }}</p>{% else %}
+<label class="check"><input type="checkbox" name="newsstand" value="1"{% if flags.newsstand %} checked{% endif %}>{{ _('Allow Newsstand') }}</label>
+<label class="check"><input type="checkbox" name="reference" value="1"{% if flags.reference %} checked{% endif %}>{{ _('Allow Reference') }}</label>
+<h2>{{ _('Reference collections') }}</h2><p class="muted">Only selected collections are accessible. New collections are not automatically shared.</p>
+{% for name in collections %}<label class="check"><input type="checkbox" name="collection" value="{{ name }}"{% if name in allowed %} checked{% endif %}>{{ name if name != '.' else _('Unsorted') }}</label>{% else %}<p class="muted">{{ _('Scan Reference to list collections.') }}</p>{% endfor %}
+{% endif %}
+{% endif %}
+{% if personal or not target.role_admin() %}<div><button class="btn btn-primary">{{ _('Save') }}</button></div>{% endif %}
+</form>
+{% endblock %}

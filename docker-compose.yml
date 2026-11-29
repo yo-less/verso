@@ -23,6 +23,8 @@ services:
       - ./library:/calibre-library
       # Optional Newsstand: enable in Administration after mounting your PDFs.
       # - ./magazines:/magazines:ro
+      # Optional Reference: mount existing textbooks and companion PDFs, then enable and scan.
+      # - ./reference:/reference:ro
       # Optional: Calibre plugins for conversion (also copy customize.py.json, see docs/installation.md)
       # - ./calibre-plugins:/config/.config/calibre/plugins
     ports:
