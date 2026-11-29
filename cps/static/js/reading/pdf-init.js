@@ -4,6 +4,15 @@
   "use strict";
   var cfg = JSON.parse(document.getElementById("pdf-config").textContent);
   var requestedPage = cfg.progressUrl ? Number(cfg.resumePage) || 1 : 1;
+  var isVerso = document.documentElement.classList.contains("verso-pdf");
+  var quality = new URLSearchParams(location.search).get("pdf_quality");
+  if (quality !== "sharp" && quality !== "native") {
+    try { quality = localStorage.getItem("verso-pdf-quality"); } catch (e) {}
+  }
+  if (quality !== "sharp" && quality !== "native") {
+    quality = matchMedia("(pointer:fine)").matches && (navigator.deviceMemory || 4) >= 4 ? "sharp" : "native";
+  }
+  if (isVerso) document.documentElement.dataset.versoPdfQuality = quality;
   if (cfg.progressUrl) {
     var hashPage = new URLSearchParams(location.hash.slice(1)).get("page");
     if (hashPage && /^\d+$/.test(hashPage)) requestedPage = Math.max(1, Number(hashPage));
@@ -20,7 +29,11 @@
     o.set("imageResourcesPath", cfg.imageResourcesPath);
     o.set("workerSrc", cfg.workerSrc);
     o.set("defaultUrl", cfg.defaultUrl);
-    if (document.documentElement.classList.contains("verso-pdf")) {
+    if (isVerso) {
+      o.set("cursorToolOnLoad", 1);
+      o.set("defaultZoomDelay", 100);
+      // Keep a bounded page canvas even on large or high-DPI displays.
+      o.set("maxCanvasPixels", (navigator.deviceMemory || 4) >= 8 ? 2 ** 26 : 2 ** 25);
       o.set("viewerCssTheme", document.documentElement.dataset.theme === "dark" ? 2 : 1);
       o.set("enableScripting", false);
       o.set("isEvalSupported", false);
@@ -40,7 +53,37 @@
     var container = document.getElementById("viewerContainer");
     if (!layout || !viewer) return;
     // PDF.js 4.5 ScrollMode and SpreadMode values; native rendering queue retained.
-    var modes = {vertical:[0,0], horizontal:[1,0], spreads:[0,2], paired:[0,1], page:[3,0]};
+    var modes = {vertical:[0,0], horizontal:[1,0], spreads:[0,2], paired:[0,1], page:[3,0],
+      pageSpreads:[3,2], pagePaired:[3,1], wrapped:[2,0], wrappedSpreads:[2,2], wrappedPaired:[2,1]};
+    // Keep PDF.js's original event handlers, permissions and accessibility state.
+    // Move the actual controls rather than duplicate them or dispatch synthetic clicks.
+    var right = document.getElementById("toolbarViewerRight");
+    ["firstPage","lastPage","pageRotateCcw","pageRotateCw","cursorSelectTool","cursorHandTool","viewBookmark","documentProperties"].forEach(function(id) {
+      var control = document.getElementById(id);
+      if (!control || !right) return;
+      control.classList.remove("secondaryToolbarButton", "visibleMediumView");
+      control.classList.add("toolbarButton", "verso-direct-tool");
+      if (control.title) control.setAttribute("aria-label",control.title);
+      right.appendChild(control);
+    });
+    var qualitySelect = document.getElementById("versoPdfQuality");
+    qualitySelect.value = quality;
+    qualitySelect.addEventListener("change", function() {
+      var page = viewer.currentPageNumber;
+      var url = new URL(location.href);
+      url.searchParams.set("pdf_quality", qualitySelect.value);
+      // Reload with a new rendering policy and the current page, not the cover.
+      url.hash = "page=" + page + "&zoom=" + encodeURIComponent(viewer.currentScaleValue === String(viewer.currentScale) ? Math.round(viewer.currentScale * 100) : viewer.currentScaleValue);
+      try { localStorage.setItem("verso-pdf-quality",qualitySelect.value); } catch (e) {}
+      location.assign(url.href);
+    });
+    var toolbar = document.getElementById("toolbarContainer");
+    var resize = function() {
+      var height = toolbar.getBoundingClientRect().height;
+      if (height > 0) root.style.setProperty("--verso-pdf-top", Math.ceil(height) + "px");
+    };
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(toolbar);
+    resize();
     var ready = false, nativeFullscreen = false, focus = false;
     function syncLayout() {
       layout.value = Object.keys(modes).find(function (key) {
@@ -114,14 +157,14 @@
       var page = viewer.currentPageNumber;
       focus = active;
       root.classList.toggle("verso-pdf-focus", active);
-      root.classList.remove("verso-pdf-controls-open");
+      root.classList.toggle("verso-pdf-controls-open", active);
       focusControls.hidden = !active;
-      showControls.setAttribute("aria-expanded", "false");
+      showControls.setAttribute("aria-expanded", "true");
+      showControls.textContent = showControls.dataset.hideLabel || "Hide toolbar";
+      fullscreen.setAttribute("aria-pressed",String(active));
       if (active) {
-        app.pdfSidebar?.close();
         app.secondaryToolbar?.close();
-        app.findBar?.close();
-        exit.focus({preventScroll:true});
+        fullscreen.focus({preventScroll:true});
       } else {
         fullscreen.focus({preventScroll:true});
       }
@@ -152,6 +195,7 @@
       var page = viewer.currentPageNumber;
       var open = root.classList.toggle("verso-pdf-controls-open");
       showControls.setAttribute("aria-expanded", String(open));
+      showControls.textContent = open ? (showControls.dataset.hideLabel || "Hide toolbar") : (showControls.dataset.showLabel || "Show toolbar");
       if (!open) { app.pdfSidebar?.close(); app.secondaryToolbar?.close(); app.findBar?.close(); }
       restorePage(page, false);
     });

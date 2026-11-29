@@ -82,3 +82,52 @@ html.verso-pdf, html.verso-pdf body, html.verso-pdf:fullscreen {
 @media(prefers-reduced-motion:reduce) {
   .verso-pdf #viewerContainer { transition:none; }
 }
+
+/* Continuous pages: native page dimensions, no decorative gutters or shadows.
+   Do not set width, height or aspect-ratio: PDF.js owns each page viewport. */
+.verso-pdf .pdfViewer {
+  --page-border:0px solid transparent;
+  --page-margin:0 auto;
+  --spreadHorizontalWrapped-margin-LR:0px;
+}
+.verso-pdf .pdfViewer .page,
+.verso-pdf .pdfViewer.removePageBorders .page {
+  border:0; margin:0 auto;
+}
+.verso-pdf .pdfViewer:is(.scrollHorizontal,.scrollWrapped),
+.verso-pdf .pdfViewer .spread { margin:0; }
+.verso-pdf .pdfViewer:is(.scrollHorizontal,.scrollWrapped) .page,
+.verso-pdf .pdfViewer .spread .page { margin:0; vertical-align:top; }
+.verso-pdf .pdfViewer .page .canvasWrapper { box-shadow:none; }
+.verso-pdf .pdfViewer .page .canvasWrapper canvas { image-rendering:auto; }
+/* Two rows of direct controls; wrap at smaller widths instead of hiding tools. */
+.verso-pdf #toolbarContainer { height:auto; }
+.verso-pdf #toolbarViewer { height:auto; min-height:34px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 6px; padding:2px 6px; }
+.verso-pdf :is(#toolbarViewerLeft,#toolbarViewerMiddle,#toolbarViewerRight) { position:static; left:auto; transform:none; float:none; display:flex; align-items:center; flex-wrap:wrap; max-width:100%; padding:0; }
+.verso-pdf #toolbarViewerLeft { order:0; }
+.verso-pdf #toolbarViewerMiddle { order:1; }
+.verso-pdf #toolbarViewerRight { order:2; }
+.verso-pdf #toolbarViewer :is(.hiddenSmallView,.hiddenMediumView,.hiddenLargeView):not(.hidden) { display:inline-block; }
+.verso-pdf #toolbarViewer #secondaryToolbarToggle { display:none; }
+.verso-pdf #toolbarViewer .verso-direct-tool { display:inline-block; position:relative; flex:none; float:none; padding:0; }
+.verso-pdf #toolbarViewer .verso-direct-tool::before { inset-inline-start:6px; top:6px; }
+.verso-pdf #toolbarViewer .toolbarButton.toggled { background:var(--verso-pdf-hover); border-radius:4px; }
+.verso-pdf #toolbarViewer .toolbarButton:focus-visible { outline:2px solid var(--verso-pdf-ink); outline-offset:-2px; }
+.verso-pdf .verso-pdf-header { height:auto; min-height:44px; flex-wrap:wrap; padding-block:4px; }
+.verso-pdf .verso-pdf-brand { display:flex; align-items:center; flex:none; }
+.verso-pdf .verso-pdf-brand img { display:block; width:auto; max-width:104px; height:27px; object-fit:contain; }
+.verso-pdf .verso-pdf-brand .verso-pdf-brand-dark { display:none; }
+.verso-pdf[data-theme="dark"] .verso-pdf-brand .verso-pdf-brand-light { display:none; }
+.verso-pdf[data-theme="dark"] .verso-pdf-brand .verso-pdf-brand-dark { display:block; }
+.verso-pdf .verso-pdf-title { flex:1 1 120px; }
+.verso-pdf #versoPdfLayout { max-width:min(42vw,260px); }
+.verso-pdf #versoPdfQuality { max-width:100px; }
+.verso-pdf .verso-pdf-header button { flex:none; }
+@media(max-width:600px) {
+  .verso-pdf .verso-pdf-brand img { max-width:76px; height:23px; }
+  .verso-pdf .verso-pdf-title { flex-basis:90px; }
+  .verso-pdf #toolbarViewer { justify-content:flex-start; }
+}
+@media(forced-colors:active) {
+  .verso-pdf .pdfViewer .page { outline:1px solid CanvasText; }
+}

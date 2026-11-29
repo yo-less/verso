@@ -9283,13 +9283,16 @@ class PDFPageView {
     }
   }
   #setDimensions() {
-    const {
-      viewport
-    } = this;
+    const { viewport } = this;
+    // Lazy page placeholders inherit the first page size. Reapply real viewport
+    // dimensions when a PDF page arrives, even when rotation is unchanged.
+    if (document.documentElement.classList.contains("verso-pdf")) {
+      this.#previousRotation = viewport.rotation;
+      setLayerDimensions(this.div, viewport, true, false);
+      return;
+    }
     if (this.pdfPage) {
-      if (this.#previousRotation === viewport.rotation) {
-        return;
-      }
+      if (this.#previousRotation === viewport.rotation) return;
       this.#previousRotation = viewport.rotation;
     }
     setLayerDimensions(this.div, viewport, true, false);
@@ -9821,6 +9824,12 @@ class PDFPageView {
       willReadFrequently: !this.#enableHWA
     });
     const outputScale = this.outputScale = new OutputScale();
+    // Verso: supersample document pages only, not thumbnails, with the native
+    // maxCanvasPixels cap still applied below. Native mode is the comparison baseline.
+    if (document.documentElement.dataset.versoPdfQuality === "sharp") {
+      outputScale.sx = Math.max(outputScale.sx, 1.5);
+      outputScale.sy = Math.max(outputScale.sy, 1.5);
+    }
     if (this.maxCanvasPixels === 0) {
       const invScale = 1 / this.scale;
       outputScale.sx *= invScale;
