@@ -25,9 +25,6 @@ ARG KEPUBIFY_RELEASE=v4.0.4
 
 FROM ghcr.io/linuxserver/baseimage-ubuntu:noble AS dependencies
 
-ARG CALIBRE_RELEASE
-ARG KEPUBIFY_RELEASE
-
 # Set the default shell for the following RUN instructions to bash instead of sh
 SHELL ["/bin/bash", "-c"]
 
@@ -121,6 +118,7 @@ RUN \
   /app/calibre-web-automated/requirements.txt -r /app/calibre-web-automated/optional-requirements.txt
 
 # STEP 4 - Install kepubify
+ARG KEPUBIFY_RELEASE
 RUN \
   echo "**** install kepubify ****" && \
   if [[ $KEPUBIFY_RELEASE == 'newest' ]]; then \
@@ -139,6 +137,7 @@ RUN \
   chmod +x /usr/bin/kepubify
 
 # STEP 5 - Install Calibre
+ARG CALIBRE_RELEASE
 RUN \
   # STEP 5.1 - Make the /app/calibre directory for the installed files
   mkdir -p /app/calibre && \
@@ -168,22 +167,6 @@ FROM ghcr.io/linuxserver/baseimage-ubuntu:noble AS unrar-stage
 FROM ghcr.io/linuxserver/unrar:latest AS unrar
 
 FROM ghcr.io/linuxserver/baseimage-ubuntu:noble
-
-ARG BUILD_DATE
-ARG VERSION
-ARG CALIBRE_RELEASE
-ARG KEPUBIFY_RELEASE
-
-LABEL build_version="Version:- ${VERSION}"
-LABEL build_date="${BUILD_DATE}"
-LABEL maintainer="Mrcoloo"
-LABEL org.opencontainers.image.title="Verso" \
-      org.opencontainers.image.description="A self-hosted library that tends itself. Based on Calibre-Web-Automated." \
-      org.opencontainers.image.source="https://github.com/Mrcoloo/scriptorium-library" \
-      org.opencontainers.image.url="https://github.com/Mrcoloo/scriptorium-library" \
-      org.opencontainers.image.licenses="GPL-3.0-or-later" \
-      org.opencontainers.image.version="${VERSION}" \
-      org.opencontainers.image.created="${BUILD_DATE}"
 
 # Set the default shell for the following RUN instructions to bash instead of sh
 SHELL ["/bin/bash", "-c"]
@@ -248,6 +231,9 @@ RUN \
   /var/tmp/* \
   /root/.cache
 
+# Add unrar before copying frequently changing application files.
+COPY --from=unrar /usr/bin/unrar-ubuntu /usr/bin/unrar
+
 # STEP 6 - Copy application files
 # Copy the rest of the application code (changes most frequently)
 COPY --chown=abc:abc . /app/calibre-web-automated/
@@ -285,14 +271,28 @@ RUN \
   echo "Moved koplugin.zip to static directory"; \
   else \
   echo "Warning: koplugin.zip not found, skipping move to static directory"; \
-  fi && \
-  # STEP 7.5 - ADD files referencing the versions of the installed main packages
-  echo "$VERSION" >| /app/CWA_RELEASE && \
-  echo "$KEPUBIFY_RELEASE" >| /app/KEPUBIFY_RELEASE && \
-  echo "$CALIBRE_RELEASE" > /CALIBRE_RELEASE
+  fi
 
-# Add unrar from unrar stage
-COPY --from=unrar /usr/bin/unrar-ubuntu /usr/bin/unrar
+# Build metadata belongs in a tiny final layer, not the dependency environment.
+ARG BUILD_DATE
+ARG VERSION
+ARG CALIBRE_RELEASE
+ARG KEPUBIFY_RELEASE
+
+LABEL build_version="Version:- ${VERSION}"
+LABEL build_date="${BUILD_DATE}"
+LABEL maintainer="Mrcoloo"
+LABEL org.opencontainers.image.title="Verso" \
+      org.opencontainers.image.description="A self-hosted library that tends itself. Based on Calibre-Web-Automated." \
+      org.opencontainers.image.source="https://github.com/Mrcoloo/scriptorium-library" \
+      org.opencontainers.image.url="https://github.com/Mrcoloo/scriptorium-library" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.created="${BUILD_DATE}"
+
+RUN echo "$VERSION" >| /app/CWA_RELEASE && \
+    echo "$KEPUBIFY_RELEASE" >| /app/KEPUBIFY_RELEASE && \
+    echo "$CALIBRE_RELEASE" > /CALIBRE_RELEASE
 
 # Set calibre environment variable
 ENV CALIBRE_CONFIG_DIR=/config/.config/calibre
