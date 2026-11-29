@@ -96,3 +96,34 @@ def test_direct_document_access(tmp_path, monkeypatch):
         store.set_access(db,2,True,False,["Math"])
         with pytest.raises(Forbidden):
             routes.document_file(db,ids["Math"])
+
+
+def test_selected_folders_and_linked_reference(tmp_path):
+    root=tmp_path/"reference"
+    for folder,name in [("Math/Year 1","Textbook.pdf"),("Private","Solutions.pdf"),("Math/Year 2","Other.pdf")]:
+        path=root/folder
+        path.mkdir(parents=True)
+        (path/name).write_bytes(b"%PDF")
+    with store.connect(tmp_path/"reference.db") as db:
+        assert store.scan(db,root,"")==3
+        db.execute("UPDATE settings SET enabled=1")
+        rows=store.catalogue(db,1,True)
+        ids={r["title"]:r["id"] for r in rows}
+        assert len(store.discover_folders(root,""))==3
+        store.save_metadata(db,ids["Textbook"],{"authors":"Jane Smith","isbn":"9781234567890","edition":"2"})
+        store.save_set(db,ids["Textbook"],[ids["Solutions"]])
+        store.set_access(db,2,True,True,["Math"])
+        assert len(store.catalogue(db,2,query="Jane 978123"))==1
+        assert not store.visible_sets(db,store.catalogue(db,2))[ids["Textbook"]]["members"]
+        assert len(store.visible_sets(db,store.catalogue(db,1,True))[ids["Textbook"]]["members"])==1
+        assert store.select_folders(db,root,"",["Math/Year 1","Private"])==2
+        (root/"New").mkdir()
+        (root/"New"/"New.pdf").write_bytes(b"%PDF")
+        assert store.scan(db,root,"")==2
+        assert store.select_folders(db,root,"",["Math/Year 1"])==1
+        assert not store.visible_sets(db,store.catalogue(db,1,True))[ids["Textbook"]]["members"]
+        assert store.select_folders(db,root,"",["Math/Year 1","Private"])==2
+        assert len(store.visible_sets(db,store.catalogue(db,1,True))[ids["Textbook"]]["members"])==1
+        assert store.metadata(db,ids["Textbook"])["authors"]=="Jane Smith"
+        with pytest.raises(ValueError):
+            store.select_folders(db,root,"",["../outside"])

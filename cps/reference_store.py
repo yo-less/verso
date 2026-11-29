@@ -32,6 +32,16 @@ CREATE TABLE IF NOT EXISTS document (
  source TEXT NOT NULL DEFAULT 'scan', size INTEGER NOT NULL, mtime INTEGER NOT NULL,
  active INTEGER NOT NULL DEFAULT 1);
 CREATE INDEX IF NOT EXISTS document_collection ON document(collection, active);
+CREATE TABLE IF NOT EXISTS folder_policy (id INTEGER PRIMARY KEY CHECK(id=1), configured INTEGER NOT NULL DEFAULT 0);
+INSERT OR IGNORE INTO folder_policy(id) VALUES(1);
+CREATE TABLE IF NOT EXISTS selected_folder (path TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS document_metadata (
+ document_id TEXT PRIMARY KEY, authors TEXT NOT NULL DEFAULT '', publisher TEXT NOT NULL DEFAULT '',
+ published TEXT NOT NULL DEFAULT '', isbn TEXT NOT NULL DEFAULT '', language TEXT NOT NULL DEFAULT '',
+ edition TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS reference_set (anchor_id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS reference_member (
+ anchor_id TEXT NOT NULL, document_id TEXT NOT NULL, PRIMARY KEY(anchor_id,document_id));
 CREATE TABLE IF NOT EXISTS progress (
  user_id INTEGER NOT NULL, document_id TEXT NOT NULL, page INTEGER NOT NULL,
  pages INTEGER NOT NULL, touched TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -115,16 +125,55 @@ def kind_for(name):
     return "Reference"
 
 
+def discover_folders(mount, subdir):
+    """List actual PDF-containing folders, not an inferred naming convention."""
+    mount = Path(mount).resolve()
+    root = contained(mount,subdir)
+    if not root.is_dir():
+        raise ValueError("Reference directory is unavailable. Check the read-only mount.")
+    result = []
+    def fail(error):
+        raise error
+    for parent, dirs, names in os.walk(root,followlinks=False,onerror=fail):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and not (Path(parent)/d).is_symlink())
+        count = sum(1 for name in names if not name.startswith(".") and
+                    Path(name).suffix.lower()==".pdf" and not (Path(parent)/name).is_symlink() and (Path(parent)/name).is_file())
+        if count:
+            rel = Path(parent).relative_to(mount).as_posix()
+            local = Path(parent).relative_to(root).as_posix()
+            result.append(dict(path=rel,label=local,depth=0 if local=="." else len(Path(local).parts),count=count))
+    return result
+
+
+def folder_selection(db):
+    configured = bool(db.execute("SELECT configured FROM folder_policy WHERE id=1").fetchone()[0])
+    return configured, {r[0] for r in db.execute("SELECT path FROM selected_folder")}
+
+
+def select_folders(db,mount,subdir,selected):
+    known = {folder["path"] for folder in discover_folders(mount,subdir)}
+    selected = set(selected)
+    if not selected.issubset(known):
+        raise ValueError("Folder list changed. Reload and select folders again.")
+    db.execute("UPDATE folder_policy SET configured=1 WHERE id=1")
+    db.execute("DELETE FROM selected_folder")
+    db.executemany("INSERT INTO selected_folder(path) VALUES(?)",((p,) for p in sorted(selected)))
+    return scan(db,mount,subdir)
+
+
 def scan(db, mount, subdir):
     mount = Path(mount).resolve()
     root = contained(mount,subdir)
     if not root.is_dir():
         raise ValueError("Reference directory is unavailable. Check the read-only mount.")
+    configured, selected = folder_selection(db)
     records = []
     def fail(error):
         raise error
     for parent, dirs, names in os.walk(root, followlinks=False, onerror=fail):
         dirs[:] = [d for d in dirs if not d.startswith(".") and not (Path(parent)/d).is_symlink()]
+        if configured and Path(parent).relative_to(mount).as_posix() not in selected:
+            continue
         for name in names:
             p = Path(parent)/name
             if name.startswith(".") or p.suffix.lower() != ".pdf" or p.is_symlink() or not p.is_file():
@@ -149,14 +198,19 @@ def scan(db, mount, subdir):
 def catalogue(db, user_id, admin=False, query=""):
     if not can_read(db,user_id,admin):
         return []
-    rows = db.execute("""SELECT d.*,p.page,p.pages,p.touched FROM document d
+    rows = db.execute("""SELECT d.*,p.page,p.pages,p.touched,
+        COALESCE(m.authors,'') AS authors, COALESCE(m.publisher,'') AS publisher,
+        COALESCE(m.published,'') AS published, COALESCE(m.isbn,'') AS isbn,
+        COALESCE(m.language,'') AS language, COALESCE(m.edition,'') AS edition,
+        COALESCE(m.description,'') AS description
+        FROM document d LEFT JOIN document_metadata m ON m.document_id=d.id
         LEFT JOIN progress p ON p.document_id=d.id AND p.user_id=?
         WHERE d.active=1 AND (? OR EXISTS (SELECT 1 FROM collection_grant g
           WHERE g.user_id=? AND g.collection=d.collection))
         ORDER BY d.collection COLLATE NOCASE,d.group_name COLLATE NOCASE,d.title COLLATE NOCASE""",
         (user_id,admin,user_id))
     q = query.strip().casefold()
-    return [dict(r) for r in rows if not q or q in " ".join((r["collection"],r["group_name"],r["title"],r["kind"])).casefold()]
+    return [dict(r) for r in rows if not q or matches(dict(r),q)]
 
 
 def edit(db, doc_id, title, group, kind):
@@ -167,3 +221,60 @@ def edit(db, doc_id, title, group, kind):
                      (title,group,kind,doc_id))
     if not cur.rowcount:
         raise ValueError("Document not found. Rescan and reload.")
+
+
+META_FIELDS = ("authors","publisher","published","isbn","language","edition","description")
+
+
+def matches(row,query):
+    haystack = " ".join(str(row.get(k) or "") for k in
+        ("collection","group_name","title","kind","path",*META_FIELDS)).casefold()
+    return all(term in haystack for term in query.casefold().split())
+
+
+def metadata(db,doc_id):
+    row = db.execute("SELECT * FROM document_metadata WHERE document_id=?",(doc_id,)).fetchone()
+    return {k: row[k] if row else "" for k in META_FIELDS}
+
+
+def save_metadata(db,doc_id,values):
+    if not db.execute("SELECT 1 FROM document WHERE id=? AND active=1",(doc_id,)).fetchone():
+        raise ValueError("Document not found.")
+    clean = []
+    for key in META_FIELDS:
+        value = values.get(key,"").strip()
+        if len(value) > (10000 if key=="description" else 500):
+            raise ValueError("Metadata field is too long.")
+        clean.append(value)
+    db.execute("""INSERT INTO document_metadata(document_id,authors,publisher,published,isbn,language,edition,description)
+      VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(document_id) DO UPDATE SET authors=excluded.authors,
+      publisher=excluded.publisher,published=excluded.published,isbn=excluded.isbn,language=excluded.language,
+      edition=excluded.edition,description=excluded.description""",(doc_id,*clean))
+
+
+def save_set(db,anchor,members):
+    members = set(members)-{anchor}
+    active = {r[0] for r in db.execute("SELECT id FROM document WHERE active=1")}
+    if anchor not in active or not members.issubset(active):
+        raise ValueError("A selected document is no longer indexed.")
+    db.execute("INSERT OR IGNORE INTO reference_set(anchor_id) VALUES(?)",(anchor,))
+    # Retain inactive companions so folder re-enablement restores their links.
+    db.execute("DELETE FROM reference_member WHERE anchor_id=? AND document_id IN (SELECT id FROM document WHERE active=1)",(anchor,))
+    db.executemany("INSERT INTO reference_member(anchor_id,document_id) VALUES(?,?)",
+                   ((anchor,doc) for doc in sorted(members)))
+
+
+def visible_sets(db,rows):
+    """Every set is anchored to a readable document; filter companions individually."""
+    allowed = {row["id"]:row for row in rows}
+    sets = {}
+    for row in db.execute("SELECT anchor_id FROM reference_set"):
+        anchor = row["anchor_id"]
+        if anchor in allowed:
+            sets[anchor] = dict(anchor=allowed[anchor],members=[])
+    for row in db.execute("SELECT anchor_id,document_id FROM reference_member"):
+        if row["anchor_id"] in sets and row["document_id"] in allowed:
+            sets[row["anchor_id"]]["members"].append(allowed[row["document_id"]])
+    for value in sets.values():
+        value["members"].sort(key=lambda r:(r["kind"],r["title"].casefold()))
+    return sets

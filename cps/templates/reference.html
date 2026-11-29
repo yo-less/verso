@@ -1,21 +1,24 @@
 {% extends "layout.html" %}
-{% block header %}<link rel="stylesheet" href="{{ url_for('static',filename='css/reference.css',v='1') }}">{% endblock %}
+{% block header %}<link rel="stylesheet" href="{{ url_for('static',filename='css/reference.css',v='2') }}">{% endblock %}
 {% block body %}
 <div class="page-header"><div><h1 class="page-title">{{ _('Reference') }}</h1><span class="page-subtitle">{{ _('Textbooks, companion materials and reference works') }}</span></div>
 {% if current_user.role_admin() %}<a class="btn" href="{{ url_for('reference.manage') }}">{{ _('Manage Reference') }}</a>{% endif %}</div>
 <form class="reference-filter" method="get" action="{{ url_for('reference.index') }}">
-<label class="search-box">{{ ui.icon('search') }}<input name="q" value="{{ query }}" placeholder="{{ _('Search titles, collections and resource groups') }}" aria-label="{{ _('Search reference catalogue') }}"></label>
+<label class="search-box">{{ ui.icon('search') }}<input name="q" value="{{ query }}" placeholder="{{ _('Search titles, authors, ISBNs and subjects') }}" aria-label="{{ _('Search reference catalogue') }}"></label>
 <select name="collection" class="input" aria-label="{{ _('Collection') }}"><option value="">{{ _('All collections') }}</option>{% for name in collections %}<option value="{{ name }}"{% if name==collection %} selected{% endif %}>{{ name if name != '.' else _('Unsorted') }}</option>{% endfor %}</select>
 <button class="btn btn-primary">{{ _('Search') }}</button>{% if query or collection %}<a class="btn" href="{{ url_for('reference.index') }}">{{ _('Clear') }}</a>{% endif %}
 </form>
 {% if not query and not collection and collections %}
 <div class="reference-collections">{% for name in collections %}<a class="card card-link" href="{{ url_for('reference.index',collection=name) }}"><span class="icon-tile icon-tile--neutral">{{ ui.icon('folder') }}</span><span class="card-title">{{ name if name != '.' else _('Unsorted') }}</span></a>{% endfor %}</div>
 {% endif %}
+{% if sets %}<section class="section"><h2>{{ _('Linked references') }}</h2><div class="reference-groups">
+{% for item in sets %}<a class="card reference-linked-card" href="{{ url_for('reference.work',doc_id=item.anchor.id) }}"><img class="reference-thumb" loading="lazy" src="{{ url_for('reference.cover',doc_id=item.anchor.id) }}" alt=""><span><strong>{{ item.anchor.title }}</strong><span class="muted small">{{ item.members|length + 1 }} {{ _('documents') }}</span></span></a>{% endfor %}
+</div></section>{% endif %}
 {% for name, resources in groups.items() %}
 <section class="section"><h2>{{ name if name != '.' else _('Unsorted') }}</h2><div class="reference-groups">
 {% for group, docs in resources.items() %}
 <article class="card reference-resource"><h3>{{ group }}</h3>
-{% for doc in docs %}<a class="reference-document" href="{{ url_for('reference.read',doc_id=doc.id) }}">{{ ui.icon('file') }}<span class="reference-doc-name"><strong>{{ doc.title }}</strong><span class="muted small">{{ doc.kind }}{% if doc.page %} · {{ _('Page') }} {{ doc.page }} / {{ doc.pages }}{% endif %}</span></span>{{ ui.icon('chevron-right') }}</a>{% endfor %}
+{% for doc in docs %}<a class="reference-document" href="{{ url_for('reference.detail',doc_id=doc.id) }}">{{ ui.icon('file') }}<span class="reference-doc-name"><strong>{{ doc.title }}</strong><span class="muted small">{{ doc.kind }}{% if doc.page %} · {{ _('Page') }} {{ doc.page }} / {{ doc.pages }}{% endif %}</span></span>{{ ui.icon('chevron-right') }}</a>{% endfor %}
 </article>
 {% endfor %}</div></section>
 {% else %}<p class="muted">{{ _('No matching resources. Ask an administrator to scan the collection or grant access.') }}</p>{% endfor %}

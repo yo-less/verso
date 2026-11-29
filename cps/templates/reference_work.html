@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+{% block header %}<link rel="stylesheet" href="{{ url_for('static',filename='css/reference.css',v='2') }}">{% endblock %}
+{% block body %}
+<a href="{{ url_for('reference.index') }}">← {{ _('Reference') }}</a>
+<div class="detail reference-detail"><aside class="detail-aside"><span class="cover"><img src="{{ url_for('reference.cover',doc_id=work.anchor.id) }}" alt="{{ work.anchor.title }}"></span></aside>
+<article class="detail-main"><header class="detail-head"><span class="page-eyebrow">{{ _('Linked reference') }}</span><h1 class="detail-title">{{ work.anchor.title }}</h1><p class="detail-subtitle">{{ work.anchor.authors }}</p><div class="detail-facts">{{ work.anchor.publisher }}{% if work.anchor.edition %} · {{ work.anchor.edition }}{% endif %}</div>
+<div class="detail-actions"><a class="btn btn-primary" href="{{ url_for('reference.read',doc_id=work.anchor.id) }}">{{ ui.icon('book-open') }}{{ _('Open main textbook') }}</a><a class="btn" href="{{ url_for('reference.detail',doc_id=work.anchor.id) }}">{{ _('Document details') }}</a>{% if current_user.role_admin() %}<a class="btn" href="{{ url_for('reference.detail',doc_id=work.anchor.id) }}">{{ _('Edit links') }}</a>{% endif %}</div></header>
+{% if work.anchor.description %}<div class="prose reference-description">{{ work.anchor.description }}</div>{% endif %}
+<section class="section"><h2>{{ _('Companion materials') }}</h2><div class="reference-groups">
+{% for doc in work.members %}<article class="card reference-companion"><img class="reference-thumb" loading="lazy" src="{{ url_for('reference.cover',doc_id=doc.id) }}" alt=""><div><span class="page-eyebrow">{{ doc.kind }}</span><h3><a href="{{ url_for('reference.detail',doc_id=doc.id) }}">{{ doc.title }}</a></h3>{% if doc.authors %}<p class="muted small">{{ doc.authors }}</p>{% endif %}<a class="btn btn-sm" href="{{ url_for('reference.read',doc_id=doc.id) }}">{{ _('Open PDF') }}</a></div></article>{% else %}<p class="muted">{{ _('No companion materials available.') }}</p>{% endfor %}
+</div></section></article></div>
+{% endblock %}

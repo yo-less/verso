@@ -1,6 +1,9 @@
 """Permission-aware Reference section. Originals stay on a read-only mount."""
 import os
 import sqlite3
+import subprocess
+import tempfile
+import threading
 from pathlib import Path
 
 from flask import Blueprint, abort, flash, redirect, request, send_file, url_for
@@ -13,6 +16,7 @@ from .web import viewer_required
 from .newsstand_store import contained
 
 reference = Blueprint("reference", __name__, url_prefix="/reference")
+_cover_slots = threading.BoundedSemaphore(2)
 
 
 def db_path():
@@ -97,6 +101,7 @@ def index():
     with store.connect(db_path()) as db:
         permitted_root(db)
         rows = store.catalogue(db,int(current_user.id),current_user.role_admin())
+        sets = store.visible_sets(db,rows)
     names = sorted({r["collection"] for r in rows},key=str.casefold)
     if collection and collection not in names:
         abort(404)
@@ -105,11 +110,104 @@ def index():
     for row in rows:
         if collection and row["collection"] != collection:
             continue
-        if q and q not in " ".join(row[k] for k in ("collection","group_name","title","kind")).casefold():
+        if q and not store.matches(row,q):
             continue
         groups.setdefault(row["collection"],{}).setdefault(row["group_name"],[]).append(row)
     return render_title_template("reference.html",title="Reference",page="reference",
-        groups=groups,collections=names,collection=collection,query=query)
+        groups=groups,collections=names,collection=collection,query=query,
+        sets=[value for value in sets.values() if
+              (not collection or value["anchor"]["collection"]==collection) and
+              (not q or any(store.matches(doc,q) for doc in [value["anchor"],*value["members"]]))])
+
+
+@reference.get("/document/<doc_id>")
+@user_login_required
+@viewer_required
+def detail(doc_id):
+    with store.connect(db_path()) as db:
+        row,_ = document_file(db,doc_id)
+        rows = store.catalogue(db,int(current_user.id),current_user.role_admin())
+        doc = next(d for d in rows if d["id"]==row["id"])
+        sets = store.visible_sets(db,rows)
+        linked = [v for v in sets.values() if v["anchor"]["id"]==doc_id or any(m["id"]==doc_id for m in v["members"])]
+        assigned = {m["id"] for m in sets.get(doc_id,{}).get("members",[])}
+    return render_title_template("reference_detail.html",title=doc["title"],page="reference",
+        doc=doc,linked=linked,assigned=assigned,choices=[r for r in rows if r["id"]!=doc_id],
+        kinds=store.KINDS,has_set=doc_id in sets)
+
+
+@reference.get("/work/<doc_id>")
+@user_login_required
+@viewer_required
+def work(doc_id):
+    with store.connect(db_path()) as db:
+        document_file(db,doc_id)
+        rows = store.catalogue(db,int(current_user.id),current_user.role_admin())
+        linked = store.visible_sets(db,rows).get(doc_id)
+        if not linked:
+            abort(404)
+    return render_title_template("reference_work.html",title=linked["anchor"]["title"],page="reference",work=linked)
+
+
+@reference.post("/document/<doc_id>/edit")
+@user_login_required
+@admin_required
+def edit_document(doc_id):
+    with store.connect(db_path()) as db:
+        try:
+            store.edit(db,doc_id,request.form.get("title",""),request.form.get("group_name",""),request.form.get("kind",""))
+            store.save_metadata(db,doc_id,request.form)
+            flash("Document metadata saved.","success")
+        except ValueError as exc:
+            db.rollback()
+            flash(str(exc),"error")
+    return redirect(url_for("reference.detail",doc_id=doc_id))
+
+
+@reference.post("/work/<doc_id>/edit")
+@user_login_required
+@admin_required
+def edit_work(doc_id):
+    with store.connect(db_path()) as db:
+        try:
+            store.save_set(db,doc_id,request.form.getlist("member"))
+            flash("Reference page saved.","success")
+        except ValueError as exc:
+            db.rollback()
+            flash(str(exc),"error")
+            return redirect(url_for("reference.detail",doc_id=doc_id))
+    return redirect(url_for("reference.work",doc_id=doc_id))
+
+
+@reference.get("/cover/<doc_id>")
+@user_login_required
+@viewer_required
+def cover(doc_id):
+    with store.connect(db_path()) as db:
+        _,path = document_file(db,doc_id)
+    stat = path.stat()
+    cache = db_path().parent/"reference-covers"
+    cache.mkdir(exist_ok=True)
+    target = cache/f"{doc_id}-{stat.st_mtime_ns}-{stat.st_size}.jpg"
+    if not target.is_file():
+        if not _cover_slots.acquire(timeout=15):
+            abort(503)
+        try:
+            if not target.is_file():
+                with tempfile.TemporaryDirectory(dir=cache) as temp:
+                    prefix = str(Path(temp)/"cover")
+                    try:
+                        subprocess.run(["pdftoppm","-f","1","-l","1","-scale-to","600","-singlefile","-jpeg",str(path),prefix],
+                            check=True,timeout=45,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                        os.replace(prefix+".jpg",target)
+                    except (OSError,subprocess.SubprocessError):
+                        abort(404)
+                for old in cache.glob(f"{doc_id}-*.jpg"):
+                    if old != target:
+                        old.unlink(missing_ok=True)
+        finally:
+            _cover_slots.release()
+    return send_file(target,mimetype="image/jpeg",conditional=True)
 
 
 @reference.get("/read/<doc_id>")
@@ -122,7 +220,7 @@ def read(doc_id):
                               (int(current_user.id),doc_id)).fetchone()
     return render_title_template("readpdf.html",title=row["title"],magazine_title=row["title"],
         magazine_pdf=True,pdf_url=url_for("reference.pdf",doc_id=doc_id),
-        pdf_back=url_for("reference.index",collection=row["collection"]),
+        pdf_back=url_for("reference.detail",doc_id=doc_id),
         pdf_progress_url=url_for("reference.progress",doc_id=doc_id),
         pdf_resume_page=progress["page"] if progress else 1,page="reference")
 
@@ -175,8 +273,14 @@ def manage():
                         db.execute("UPDATE document SET active=0")
                         # A changed scan root changes the meaning of collection boundaries.
                         db.execute("DELETE FROM collection_grant")
+                        db.execute("DELETE FROM selected_folder")
+                        db.execute("UPDATE folder_policy SET configured=0 WHERE id=1")
                     db.execute("UPDATE settings SET enabled=?,subdir=? WHERE id=1",(enabled,subdir))
                     flash("Reference settings saved.","success")
+                elif action == "folders":
+                    state = db.execute("SELECT subdir FROM settings WHERE id=1").fetchone()
+                    count = store.select_folders(db,mount(),state["subdir"],request.form.getlist("folder"))
+                    flash(f"Folder selection saved. {count} PDFs available.","success")
                 elif action == "scan":
                     state = db.execute("SELECT subdir FROM settings WHERE id=1").fetchone()
                     count = store.scan(db,mount(),state["subdir"])
@@ -193,9 +297,16 @@ def manage():
             return redirect(url_for("reference.manage"))
         state = dict(db.execute("SELECT * FROM settings WHERE id=1").fetchone())
         rows = [dict(r) for r in db.execute("SELECT * FROM document WHERE active=1 ORDER BY collection,group_name,title")]
+        configured, selected = store.folder_selection(db)
+        try:
+            folders = store.discover_folders(mount(),state["subdir"])
+        except (OSError,ValueError):
+            folders = []
+        for folder in folders:
+            folder["selected"] = not configured or folder["path"] in selected
     users = ub.session.query(ub.User).order_by(ub.User.name).all()
     return render_title_template("reference_manage.html",title="Manage Reference",page="reference-manage",
-        state=state,rows=rows,kinds=store.KINDS,mount_path=str(mount()),users=[u for u in users if not u.role_anonymous()])
+        state=state,rows=rows,folders=folders,configured=configured,kinds=store.KINDS,mount_path=str(mount()),users=[u for u in users if not u.role_anonymous()])
 
 
 @reference.route("/access/<int:user_id>",methods=["GET","POST"])

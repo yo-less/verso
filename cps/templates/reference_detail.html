@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% block header %}<link rel="stylesheet" href="{{ url_for('static',filename='css/reference.css',v='2') }}">{% endblock %}
+{% block body %}
+<a href="{{ url_for('reference.index',collection=doc.collection) }}">← {{ _('Reference') }} / {{ doc.collection }}</a>
+<div class="detail reference-detail">
+  <aside class="detail-aside"><span class="cover"><img src="{{ url_for('reference.cover',doc_id=doc.id) }}" alt="{{ doc.title }}"></span></aside>
+  <article class="detail-main"><header class="detail-head">
+    <span class="page-eyebrow">{{ doc.kind }}</span><h1 class="detail-title">{{ doc.title }}</h1>
+    {% if doc.authors %}<p class="detail-subtitle">{{ doc.authors }}</p>{% endif %}
+    <div class="detail-facts">{% for field in [doc.publisher,doc.published,doc.edition,doc.language] %}{% if field %}<span>{{ field }}</span>{% endif %}{% endfor %}{% if doc.isbn %}<span>ISBN {{ doc.isbn }}</span>{% endif %}</div>
+    <div class="detail-actions"><a class="btn btn-primary" href="{{ url_for('reference.read',doc_id=doc.id) }}">{{ ui.icon('book-open') }}{{ _('Continue reading') if doc.page else _('Read PDF') }}</a>{% if doc.page %}<span class="muted">{{ _('Page') }} {{ doc.page }} / {{ doc.pages }}</span>{% endif %}</div>
+  </header>
+  {% if doc.description %}<div class="prose reference-description">{{ doc.description }}</div>{% endif %}
+  {% if linked %}<section class="section"><h2>{{ _('Linked Reference pages') }}</h2>{% for item in linked %}<a class="reference-document" href="{{ url_for('reference.work',doc_id=item.anchor.id) }}">{{ ui.icon('layers') }}<span class="reference-doc-name">{{ item.anchor.title }}</span>{{ ui.icon('chevron-right') }}</a>{% endfor %}</section>{% endif %}
+  {% if current_user.role_admin() %}
+  <section class="card"><h2>{{ _('Document metadata') }}</h2>
+    <form id="reference-metadata-form" method="post" action="{{ url_for('reference.edit_document',doc_id=doc.id) }}" class="stack">{{ ui.csrf_field() }}
+      <div class="reference-meta-grid">
+      <label>{{ _('Title') }}<input class="input" name="title" value="{{ doc.title }}" required maxlength="250"></label>
+      <label>{{ _('Authors') }}<input class="input" name="authors" value="{{ doc.authors }}" maxlength="500"></label>
+      <label>{{ _('Publisher') }}<input class="input" name="publisher" value="{{ doc.publisher }}" maxlength="500"></label>
+      <label>{{ _('Publication date') }}<input class="input" name="published" value="{{ doc.published }}" maxlength="500"></label>
+      <label>ISBN<input class="input" name="isbn" value="{{ doc.isbn }}" maxlength="500"></label>
+      <label>{{ _('Language') }}<input class="input" name="language" value="{{ doc.language }}" maxlength="500"></label>
+      <label>{{ _('Edition') }}<input class="input" name="edition" value="{{ doc.edition }}" maxlength="500"></label>
+      <label>{{ _('Resource group') }}<input class="input" name="group_name" value="{{ doc.group_name }}" required maxlength="250"></label>
+      <label>{{ _('Type') }}<select class="input" name="kind">{% for kind in kinds %}<option{% if doc.kind==kind %} selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
+      </div><label>{{ _('Description') }}<textarea class="input" name="description" rows="5" maxlength="10000">{{ doc.description }}</textarea></label>
+      <div><button class="btn btn-primary">{{ _('Save metadata') }}</button></div>
+    </form>
+    <div id="reference-lookup" data-url="{{ url_for('metadata.metadata_search') }}" data-csrf="{{ csrf_token() }}">
+      <h3>{{ _('Find metadata online') }}</h3><p class="muted small">Only the search query you enter is sent to the configured metadata providers. No PDF content is uploaded. Review the result before saving.</p>
+      <div class="reference-filter"><input id="reference-lookup-query" class="input" value="{{ doc.isbn or doc.title }}" aria-label="{{ _('Metadata search query') }}"><button id="reference-lookup-button" class="btn" type="button">{{ _('Search providers') }}</button></div>
+      <div id="reference-lookup-results" aria-live="polite"></div>
+    </div>
+  </section>
+  <section class="card"><h2>{{ _('Linked Reference page') }}</h2><p class="muted">Use this document as the main textbook and select related items. They retain their own metadata and access rules, even across collections.</p>
+    <form method="post" action="{{ url_for('reference.edit_work',doc_id=doc.id) }}" class="stack">{{ ui.csrf_field() }}
+      <input class="input" id="reference-member-filter" type="search" placeholder="{{ _('Filter companion documents') }}" aria-label="{{ _('Filter companion documents') }}">
+      <div class="reference-member-list" id="reference-member-list">{% for item in choices %}<label class="check reference-member"><input type="checkbox" name="member" value="{{ item.id }}"{% if item.id in assigned %} checked{% endif %}><span>{{ item.title }} <span class="muted small">· {{ item.kind }} · {{ item.collection }}</span></span></label>{% endfor %}</div>
+      <div><button class="btn btn-primary">{{ _('Save Reference page') if has_set else _('Create Reference page') }}</button></div>
+    </form>
+  </section>{% endif %}
+  </article>
+</div>
+{% endblock %}
+{% block js %}{% if current_user.role_admin() %}<script src="{{ url_for('static',filename='js/reference-detail.js',v='1') }}"></script>{% endif %}{% endblock %}
