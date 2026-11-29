@@ -66,3 +66,33 @@ def test_route_auth_and_document_scope():
         node=functions[name]
         assert "viewer_required" in {d.id for d in node.decorator_list if isinstance(d,ast.Name)}
         assert any(isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=="document_file" for n in ast.walk(node))
+
+def test_direct_document_access(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from werkzeug.exceptions import Forbidden, NotFound
+    from cps import reference as routes
+
+    root = tmp_path / "reference"
+    for name in ("Math", "Private"):
+        folder = root / name
+        folder.mkdir(parents=True)
+        (folder / "document.pdf").write_bytes(b"%PDF")
+    monkeypatch.setattr(routes,"mount",lambda:root)
+    user = SimpleNamespace(id=2,is_authenticated=True,is_anonymous=False,
+                           role_viewer=lambda:True,role_admin=lambda:False)
+    monkeypatch.setattr(routes,"current_user",user)
+    with store.connect(tmp_path/"reference.db") as db:
+        store.scan(db,root,"")
+        db.execute("UPDATE settings SET enabled=1")
+        ids = {r["collection"]:r["id"] for r in store.catalogue(db,1,True)}
+        with pytest.raises(Forbidden):
+            routes.document_file(db,ids["Math"])
+        store.set_access(db,2,True,True,["Math"])
+        assert routes.document_file(db,ids["Math"])[1] == root/"Math"/"document.pdf"
+        with pytest.raises(NotFound):
+            routes.document_file(db,ids["Private"])
+        with pytest.raises(NotFound):
+            routes.document_file(db,"missing")
+        store.set_access(db,2,True,False,["Math"])
+        with pytest.raises(Forbidden):
+            routes.document_file(db,ids["Math"])

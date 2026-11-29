@@ -3,7 +3,7 @@ import os
 import sqlite3
 from pathlib import Path
 
-from flask import Blueprint, abort, flash, make_response, redirect, request, send_file, url_for
+from flask import Blueprint, abort, flash, redirect, request, send_file, url_for
 from . import cli_param, ub, reference_store as store
 from .admin import admin_required
 from .cw_login import current_user

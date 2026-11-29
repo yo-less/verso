@@ -23,6 +23,13 @@ newsstand = Blueprint("newsstand", __name__, url_prefix="/newsstand")
 _cover_slots = threading.BoundedSemaphore(2)
 
 
+@newsstand.after_request
+def prevent_private_caching(response):
+    # Section access is revocable: do not cache restricted pages or document bytes.
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 def directory():
     return Path(cli_param.settings_path).resolve().parent
 
