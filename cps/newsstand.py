@@ -79,6 +79,7 @@ def issue_file(db, issue_id):
 
 
 def decorate(row):
+    row["progress_percent"] = store.issue_progress(row.get("current_page"), row.get("pages"))
     row["date_label"] = row["label"] or (calendar.month_name[row["month"]] if row["month"] else "") or row["issue"]
     return row
 

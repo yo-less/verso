@@ -91,3 +91,12 @@ def test_issue_title():
     assert store.issue_title(dict(base, label="")) == "Example December 2026"
     assert store.issue_title(dict(base, label="", month=None, year=None)) == "Example — 42"
     assert store.issue_title(dict(base, label="", month=None)) == "Example 42 (2026)"
+
+def test_issue_progress():
+    assert store.issue_progress(None, None) is None
+    assert store.issue_progress(1, 0) is None
+    assert store.issue_progress(5, 4) is None
+    assert store.issue_progress(1, 132) == 1
+    assert store.issue_progress(66, 132) == 50
+    assert store.issue_progress(131, 132) == 99
+    assert store.issue_progress(132, 132) == 100

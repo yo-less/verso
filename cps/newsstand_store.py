@@ -229,3 +229,10 @@ def issue_title(row):
     else:
         suffix = f'— {row["issue"]}'
     return f'{row["publication"]} {suffix}'
+
+
+def issue_progress(page, pages):
+    """Current reading position, not a count of pages actually read."""
+    if type(page) is not int or type(pages) is not int or not 1 <= page <= pages:
+        return None
+    return max(1, page * 100 // pages)

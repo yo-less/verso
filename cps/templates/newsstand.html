@@ -4,10 +4,11 @@
 <article class="book-card magazine-card">
   <a class="cover" href="{{ url_for('newsstand.read',issue_id=item.id) }}" aria-label="{{ item.publication }} {{ item.issue }}">
     <img loading="lazy" decoding="async" src="{{ url_for('newsstand.cover',issue_id=item.id,v=item.mtime) }}" alt="{{ item.publication }} {{ item.issue }}">
+    {% if item.progress_percent is not none %}<span class="cover-progress" aria-hidden="true"><span style="width: {{ item.progress_percent }}%"></span></span>{% endif %}
   </a>
   <a class="magazine-title" href="{{ url_for('newsstand.read',issue_id=item.id) }}">{{ item.date_label }}</a>
   {% if item.date_label != item.issue %}<span class="magazine-meta">{{ _('Issue') }} {{ item.issue }}</span>{% endif %}
-  {% if item.current_page %}<span class="magazine-meta">{{ _('Page') }} {{ item.current_page }} / {{ item.pages }}</span>{% endif %}
+  {% if item.progress_percent is not none %}<span class="magazine-meta">{{ item.progress_percent }}% · {{ _('Page') }} {{ item.current_page }} / {{ item.pages }}</span>{% endif %}
 </article>
 {% endmacro %}
 {% block body %}
