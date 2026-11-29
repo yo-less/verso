@@ -30,7 +30,8 @@ See https://github.com/adobe-type-tools/cmap-resources
     {% if g.google_site_verification|length > 0 %}
       <meta name="google-site-verification" content="{{g.google_site_verification}}">
     {% endif %}      
-    <title>{{_('PDF Reader')}} | {{title}}</title>
+    <title>{% if magazine_pdf %}{{ magazine_title }}{% else %}{{_('PDF Reader')}} | {{title}}{% endif %}</title>
+    {% if magazine_pdf %}<meta name="verso-document-title" content="{{ magazine_title }}">{% endif %}
 
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
     <link rel="shortcut icon" href="{{ url_for('admin.branding_asset', kind='favicon') }}"> 
@@ -57,7 +58,7 @@ See https://github.com/adobe-type-tools/cmap-resources
     }|tojson }}</script>
     <script src="{{ url_for('static', filename='js/reading/pdf-init.js', v='6') }}"></script>
 
-    <script src="{{ url_for('static', filename='js/libs/viewer.mjs', v='verso-pdf-3') }}" type="module"></script>
+    <script src="{{ url_for('static', filename='js/libs/viewer.mjs', v='verso-pdf-4') }}" type="module"></script>
 
   </head>
 

@@ -1,5 +1,6 @@
 """Independent, publication-neutral catalogue. Never writes to the magazine tree."""
 import csv
+import calendar
 import hashlib
 import io
 import json
@@ -213,3 +214,18 @@ def edit_issues(db, edits):
         result.append(dict(row, id=issue_id, source="manual" if changed else target["source"]))
     db.executemany("UPDATE issue SET publication=?,issue=?,year=?,month=?,label=?,source='manual' WHERE id=?", updates)
     return result, len(updates)
+
+
+def issue_title(row):
+    """Display catalogue metadata rather than the PDF filename."""
+    label = row["label"] or (calendar.month_name[row["month"]] if row["month"] else "")
+    year = str(row["year"]) if row["year"] else ""
+    if label:
+        suffix = label
+        if year and not re.search(r"\b" + re.escape(year) + r"\b", label):
+            suffix += " " + year
+    elif year:
+        suffix = f'{row["issue"]} ({year})'
+    else:
+        suffix = f'— {row["issue"]}'
+    return f'{row["publication"]} {suffix}'

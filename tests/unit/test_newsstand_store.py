@@ -83,3 +83,11 @@ def test_inline_edits_atomic_and_preserved(tmp_path):
             store.edit_issues(db, [first])
         current = saved[rows[0]["id"]]
         assert store.edit_issues(db, [edit(current)])[1] == 0
+
+def test_issue_title():
+    base = dict(publication="Example", issue="42", year=2026, month=12, label="Christmas")
+    assert store.issue_title(base) == "Example Christmas 2026"
+    assert store.issue_title(dict(base, label="Christmas 2026")) == "Example Christmas 2026"
+    assert store.issue_title(dict(base, label="")) == "Example December 2026"
+    assert store.issue_title(dict(base, label="", month=None, year=None)) == "Example — 42"
+    assert store.issue_title(dict(base, label="", month=None)) == "Example 42 (2026)"

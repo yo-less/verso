@@ -125,7 +125,7 @@ def read(issue_id):
         row, _ = issue_file(db, issue_id)
         progress = db.execute("SELECT page FROM progress WHERE user_id=? AND issue_id=?",
                               (int(current_user.id), issue_id)).fetchone()
-    return render_title_template("readpdf.html", title=f'{row["publication"]} — {row["label"] or row["issue"]}',
+    return render_title_template("readpdf.html", title=store.issue_title(row), magazine_title=store.issue_title(row),
         magazine_pdf=True, pdf_url=url_for("newsstand.pdf", issue_id=issue_id),
         pdf_back=url_for("newsstand.publication", name=row["publication"]),
         pdf_progress_url=url_for("newsstand.progress", issue_id=issue_id),

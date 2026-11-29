@@ -12728,7 +12728,8 @@ const PDFViewerApplication = {
       return;
     }
     const editorIndicator = this._hasAnnotationEditors && !this.pdfRenderingQueue.printing;
-    document.title = `${editorIndicator ? "* " : ""}${title}`;
+    const catalogueTitle = document.querySelector('meta[name="verso-document-title"]')?.content;
+    document.title = `${editorIndicator ? "* " : ""}${catalogueTitle || title}`;
   },
   get _docFilename() {
     return this._contentDispositionFilename || pdfjs_getPdfFilenameFromUrl(this.url);
