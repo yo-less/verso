@@ -21,6 +21,8 @@ services:
       - ./ingest:/cwa-book-ingest
       # Your Calibre library. Empty folder = a new library is created for you.
       - ./library:/calibre-library
+      # Optional Newsstand: enable in Administration after mounting your PDFs.
+      # - ./magazines:/magazines:ro
       # Optional: Calibre plugins for conversion (also copy customize.py.json, see docs/installation.md)
       # - ./calibre-plugins:/config/.config/calibre/plugins
     ports:

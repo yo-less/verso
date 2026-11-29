@@ -1,0 +1,34 @@
+{% extends "layout.html" %}
+{% block header %}<link rel="stylesheet" href="{{ url_for('static',filename='css/newsstand.css') }}">{% endblock %}
+{% macro issue_card(item) %}
+<article class="book-card magazine-card">
+  <a class="cover" href="{{ url_for('newsstand.read',issue_id=item.id) }}" aria-label="{{ item.publication }} {{ item.issue }}">
+    <img loading="lazy" decoding="async" src="{{ url_for('newsstand.cover',issue_id=item.id,v=item.mtime) }}" alt="{{ item.publication }} {{ item.issue }}">
+  </a>
+  <a class="magazine-title" href="{{ url_for('newsstand.read',issue_id=item.id) }}">{{ item.date_label }}</a>
+  {% if item.date_label != item.issue %}<span class="magazine-meta">{{ _('Issue') }} {{ item.issue }}</span>{% endif %}
+  {% if item.current_page %}<span class="magazine-meta">{{ _('Page') }} {{ item.current_page }} / {{ item.pages }}</span>{% endif %}
+</article>
+{% endmacro %}
+{% block body %}
+<div class="page-header"><div>
+{% if publication %}<a href="{{ url_for('newsstand.index') }}">← {{ _('Newsstand') }}</a>{% endif %}
+<h1 class="page-title">{{ publication or _('Newsstand') }}</h1>
+<span class="page-subtitle">{{ _('Your magazine collection') }}</span></div>
+{% if current_user.role_admin() %}<a class="btn btn-sm" href="{{ url_for('newsstand.manage') }}">{{ _('Manage Newsstand') }}</a>{% endif %}
+</div>
+{% if publication %}
+{% for year,issues in groups.items() %}
+<section class="section"><h2>{{ year }}</h2><div class="magazine-grid">{% for item in issues %}{{ issue_card(item) }}{% endfor %}</div></section>
+{% endfor %}
+{% else %}
+{% if recent %}<section class="section"><h2>{{ _('Continue reading') }}</h2><div class="magazine-grid">{% for item in recent %}{{ issue_card(item) }}{% endfor %}</div></section>{% endif %}
+<section class="section"><h2>{{ _('Publications') }}</h2>
+<div class="magazine-grid">
+{% for pub in publications %}
+<article class="book-card magazine-card"><a class="cover" href="{{ url_for('newsstand.publication',name=pub.name) }}"><img src="{{ url_for('newsstand.cover',issue_id=pub.latest.id,v=pub.latest.mtime) }}" loading="lazy" decoding="async" alt="{{ pub.name }}"></a>
+<a class="magazine-title" href="{{ url_for('newsstand.publication',name=pub.name) }}">{{ pub.name }}</a><span class="magazine-meta">{{ pub.count }} {{ _('issues') }}</span></article>
+{% else %}<p>{{ _('No magazines indexed yet. Ask an administrator to scan the magazine folder.') }}</p>{% endfor %}
+</div></section>
+{% endif %}
+{% endblock %}

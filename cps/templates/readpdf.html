@@ -20,7 +20,7 @@ Adobe CMap resources are covered by their own copyright but the same license:
 
 See https://github.com/adobe-type-tools/cmap-resources
 -->
-{% set verso_pdf = request.args.get('pdf_viewer') != 'classic' %}
+{% set verso_pdf = magazine_pdf or request.args.get('pdf_viewer') != 'classic' %}
 <html dir="ltr" mozdisallowselectionprint{% if verso_pdf %} class="verso-pdf"{% endif %}>
   <head>
     <meta charset="utf-8">
@@ -45,9 +45,12 @@ See https://github.com/adobe-type-tools/cmap-resources
       'cMapUrl': url_for('static', filename='cmaps/'),
       'imageResourcesPath': url_for('static', filename='css/images/'),
       'workerSrc': url_for('static', filename='js/libs/pdf.worker.mjs'),
-      'defaultUrl': url_for('web.serve_book', book_id=pdffile, book_format='pdf')
+      'defaultUrl': pdf_url if magazine_pdf else url_for('web.serve_book', book_id=pdffile, book_format='pdf'),
+      'progressUrl': pdf_progress_url if magazine_pdf else none,
+      'resumePage': pdf_resume_page if magazine_pdf else none,
+      'csrfToken': csrf_token() if magazine_pdf else none
     }|tojson }}</script>
-    <script src="{{ url_for('static', filename='js/reading/pdf-init.js', v='2') }}"></script>
+    <script src="{{ url_for('static', filename='js/reading/pdf-init.js', v='3') }}"></script>
 
     <script src="{{ url_for('static', filename='js/libs/viewer.mjs') }}" type="module"></script>
 
@@ -287,7 +290,7 @@ See https://github.com/adobe-type-tools/cmap-resources
           <div id="toolbarContainer">
             {% if verso_pdf %}
             <header class="verso-pdf-header">
-              <a class="verso-pdf-back" href="{{ url_for('web.show_book', book_id=pdffile) }}" title="{{ _('Back to book') }}" aria-label="{{ _('Back to book') }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 6-6 6 6 6M9 12h11"/></svg></a>
+              <a class="verso-pdf-back" href="{{ pdf_back if magazine_pdf else url_for('web.show_book', book_id=pdffile) }}" title="{{ _('Back to book') }}" aria-label="{{ _('Back to book') }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 6-6 6 6 6M9 12h11"/></svg></a>
               <span class="verso-pdf-title">{{ title }}</span>
               <select id="versoPdfLayout" aria-label="{{ _('Page layout') }}" disabled>
                 <option value="vertical">{{ _('Continuous vertical') }}</option>

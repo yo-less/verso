@@ -3,6 +3,9 @@
 (function () {
   "use strict";
   var cfg = JSON.parse(document.getElementById("pdf-config").textContent);
+  if (cfg.progressUrl && cfg.resumePage && !location.hash) {
+    history.replaceState(null, "", "#page=" + cfg.resumePage);
+  }
   window.addEventListener("webviewerloaded", function () {
     var o = window.PDFViewerApplicationOptions;
     o.set("disableAutoFetch", true);
@@ -56,6 +59,34 @@
       syncLayout();
     }
     app.eventBus.on("documentinit", enable);
+    if (cfg.progressUrl) {
+      var saveTimer, lastPage = null, pending = null, started = false;
+      function flush() {
+        clearTimeout(saveTimer);
+        if (!pending) return;
+        var payload = pending;
+        pending = null;
+        fetch(cfg.progressUrl, {method:"POST", credentials:"same-origin", keepalive:true,
+          headers:{"Content-Type":"application/json","X-CSRFToken":cfg.csrfToken},
+          body:JSON.stringify(payload)}).catch(function(){});
+      }
+      app.eventBus.on("pagerendered", function () {
+        if (!ready || started) return;
+        if (viewer.currentPageNumber !== Math.min(cfg.resumePage || 1, app.pagesCount) && !location.hash) return;
+        started = true;
+        lastPage = viewer.currentPageNumber;
+        pending = {page:lastPage,pages:app.pagesCount};
+        saveTimer = setTimeout(flush,700);
+      });
+      app.eventBus.on("pagechanging", function (event) {
+        if (!ready || !started || event.pageNumber === lastPage || !app.pagesCount) return;
+        lastPage = event.pageNumber;
+        pending = {page:lastPage,pages:app.pagesCount};
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(flush,700);
+      });
+      window.addEventListener("pagehide",flush);
+    }
     app.eventBus.on("scrollmodechanged", syncLayout);
     app.eventBus.on("spreadmodechanged", syncLayout);
     if (app.isInitialViewSet && app.pdfDocument) enable();
