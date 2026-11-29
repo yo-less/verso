@@ -181,3 +181,35 @@ def catalogue(db, user_id):
         FROM issue i LEFT JOIN progress p ON i.id=p.issue_id AND p.user_id=?
         WHERE i.active=1""", (user_id,))]
     return sorted(rows, key=sort_key, reverse=True)
+
+
+def edit_issues(db, edits):
+    if not isinstance(edits, list) or not 1 <= len(edits) <= 500:
+        raise ValueError("Submit between 1 and 500 edited issues.")
+    seen, updates, result = set(), [], []
+    fields = ("publication", "issue", "year", "month", "label")
+    for edit in edits:
+        if not isinstance(edit, dict) or not isinstance(edit.get("id"), str):
+            raise ValueError("Invalid issue edit.")
+        issue_id = edit["id"]
+        if issue_id in seen:
+            raise ValueError("Duplicate issue edit.")
+        seen.add(issue_id)
+        target = db.execute("SELECT * FROM issue WHERE id=? AND active=1", (issue_id,)).fetchone()
+        if not target:
+            raise ValueError("Issue no longer exists. Rescan or reload.")
+        if not all(field in edit for field in fields):
+            raise ValueError("All editable fields are required.")
+        # Prevent lost changes if another administrator imported/edited metadata.
+        original = edit.get("original")
+        if not isinstance(original, dict) or any(
+            original.get(field) != target[field] for field in fields
+        ) or original.get("source") != target["source"]:
+            raise ValueError("Metadata changed since this page was opened. Reload before saving.")
+        row = parse_import(json.dumps([{field: edit[field] for field in fields}]), "json")[0]
+        changed = any(row[field] != target[field] for field in fields)
+        if changed:
+            updates.append(tuple(row[field] for field in fields) + (issue_id,))
+        result.append(dict(row, id=issue_id, source="manual" if changed else target["source"]))
+    db.executemany("UPDATE issue SET publication=?,issue=?,year=?,month=?,label=?,source='manual' WHERE id=?", updates)
+    return result, len(updates)

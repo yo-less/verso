@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% block header %}<link rel="stylesheet" href="{{ url_for('static',filename='css/newsstand.css') }}">{% endblock %}
+{% block header %}<link rel="stylesheet" href="{{ url_for('static',filename='css/newsstand.css', v='2') }}">{% endblock %}
 {% block body %}
 <div class="page-header"><div><a href="{{ url_for('admin.admin') }}">← {{ _('Administration') }}</a><h1 class="page-title">{{ _('Manage Newsstand') }}</h1></div>{% if state.enabled %}<a class="btn" href="{{ url_for('newsstand.index') }}">{{ _('Open Newsstand') }}</a>{% endif %}</div>
 <section class="section"><h2>{{ _('Magazine directory') }}</h2>
@@ -26,9 +26,33 @@ Example Magazine,42,2025,3,March</pre>
 <div class="table-wrap"><table class="table"><thead><tr><th>Publication</th><th>Issue</th><th>Year</th><th>Month</th><th>Label</th><th>Match</th></tr></thead><tbody>
 {% for item in preview %}<tr><td>{{ item.row.publication }}</td><td>{{ item.row.issue }}</td><td>{{ item.row.year or '' }}</td><td>{{ item.row.month or '' }}</td><td>{{ item.row.label }}</td><td>{{ item.status }}</td></tr>{% endfor %}
 </tbody></table></div>{% endif %}</section>
-<section class="section"><h2>{{ _('Indexed issues') }}</h2><div class="table-wrap"><table class="table"><thead><tr><th>Publication / Issue</th><th>Date / Label</th><th>Source</th></tr></thead><tbody>
-{% for item in rows %}<tr><td>{{ item.publication }} · {{ item.issue }}</td><td>
-<form method="post" class="newsstand-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="manual"><input type="hidden" name="issue_id" value="{{ item.id }}">
-<input aria-label="Year" name="year" type="number" min="1000" max="2999" placeholder="Year" value="{{ item.year or '' }}"><input aria-label="Month" name="month" type="number" min="1" max="12" placeholder="Month" value="{{ item.month or '' }}"><input aria-label="Label" name="label" placeholder="Label" maxlength="250" value="{{ item.label }}"><button class="btn btn-sm" type="submit">Save</button></form></td><td>{{ item.source }}</td></tr>{% endfor %}
-</tbody></table></div></section>
+<section class="section" id="newsstand-editor" data-save-url="{{ url_for('newsstand.update_metadata') }}" data-csrf="{{ csrf_token() }}">
+<div class="newsstand-editor-heading"><h2>{{ _('Indexed issues') }}</h2><span id="newsstand-count" class="magazine-meta" aria-live="polite"></span></div>
+<div class="newsstand-filter-bar">
+  <label>{{ _('Publication') }} <select id="newsstand-publication"><option value="">{{ _('All publications') }}</option></select></label>
+  <label>{{ _('Year') }} <select id="newsstand-year"><option value="">{{ _('All years') }}</option><option value="undated">{{ _('Undated') }}</option></select></label>
+  <label>{{ _('Source') }} <select id="newsstand-source"><option value="">{{ _('All sources') }}</option><option value="scan">Scan</option><option value="import">Import</option><option value="manual">Manual</option></select></label>
+  <label class="newsstand-search">{{ _('Search') }} <input id="newsstand-search" type="search" placeholder="{{ _('Issue, label or publication') }}"></label>
+  <button id="newsstand-reset" type="button" class="btn btn-sm">{{ _('Clear filters') }}</button>
+</div>
+<div class="newsstand-editor-actions">
+  <span id="newsstand-save-status" role="status" aria-live="polite"></span>
+  <button id="newsstand-save-all" type="button" class="btn btn-primary btn-sm" disabled>{{ _('Save changes') }}</button>
+</div>
+<div class="table-wrap"><table class="table newsstand-edit-table"><thead><tr><th>{{ _('Publication') }}</th><th>{{ _('Issue') }}</th><th>{{ _('Year') }}</th><th>{{ _('Month') }}</th><th>{{ _('Label') }}</th><th>{{ _('Source') }}</th><th></th></tr></thead><tbody>
+{% for item in rows %}
+<tr data-issue-id="{{ item.id }}" data-source="{{ item.source }}">
+<td><input name="publication" aria-label="{{ _('Publication') }}" maxlength="250" required value="{{ item.publication }}"></td>
+<td><input name="issue" aria-label="{{ _('Issue') }}" maxlength="250" required value="{{ item.issue }}"></td>
+<td><input name="year" aria-label="{{ _('Year') }}" type="number" min="1000" max="2999" placeholder="—" value="{{ item.year or '' }}"></td>
+<td><input name="month" aria-label="{{ _('Month') }}" type="number" min="1" max="12" placeholder="—" value="{{ item.month or '' }}"></td>
+<td><input name="label" aria-label="{{ _('Label') }}" maxlength="250" value="{{ item.label }}"></td>
+<td class="newsstand-row-source">{{ item.source }}</td>
+<td><button type="button" class="btn btn-sm newsstand-save-row" disabled>{{ _('Save') }}</button></td>
+</tr>{% endfor %}
+</tbody></table></div>
+<p id="newsstand-no-results" class="magazine-meta" hidden>{{ _('No matching issues.') }}</p>
+<noscript>{{ _('Enable JavaScript to edit and filter issues.') }}</noscript>
+</section>
 {% endblock %}
+{% block js %}<script src="{{ url_for('static',filename='js/newsstand-admin.js', v='1') }}"></script>{% endblock %}

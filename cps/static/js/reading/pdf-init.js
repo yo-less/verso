@@ -12,7 +12,12 @@
   if (quality !== "sharp" && quality !== "native") {
     quality = matchMedia("(pointer:fine)").matches && (navigator.deviceMemory || 4) >= 4 ? "sharp" : "native";
   }
-  if (isVerso) document.documentElement.dataset.versoPdfQuality = quality;
+  if (isVerso) {
+    document.documentElement.dataset.versoPdfQuality = quality;
+    var scrollbars = false;
+    try { scrollbars = localStorage.getItem("verso-pdf-scrollbars") === "show"; } catch (e) {}
+    document.documentElement.dataset.versoPdfScrollbars = scrollbars ? "show" : "hide";
+  }
   if (cfg.progressUrl) {
     var hashPage = new URLSearchParams(location.hash.slice(1)).get("page");
     if (hashPage && /^\d+$/.test(hashPage)) requestedPage = Math.max(1, Number(hashPage));
@@ -65,6 +70,45 @@
       control.classList.add("toolbarButton", "verso-direct-tool");
       if (control.title) control.setAttribute("aria-label",control.title);
       right.appendChild(control);
+    });
+    // Use the same outline icon sprite as Verso's library. Retain the original
+    // button identities, localized labels, disabled state and native handlers.
+    var glyphs = {sidebarToggle:"layers",viewFind:"search",previous:"chevron-left",next:"chevron-right",
+      zoomIn:"plus",zoomOut:"minus",pageRotateCcw:"rotate-ccw",pageRotateCw:"rotate-cw",
+      cursorSelectTool:"type",viewBookmark:"bookmark",documentProperties:"info",download:"download"};
+    var custom = {
+      firstPage:"M18 6l-6 6 6 6M6 5v14",lastPage:"M6 6l6 6-6 6M18 5v14",
+      cursorHandTool:"M8 13V6a1.5 1.5 0 013 0v5-7a1.5 1.5 0 013 0v7-5a1.5 1.5 0 013 0v6-3a1.5 1.5 0 013 0v6a7 7 0 01-7 7h-1a7 7 0 01-5-3l-4-5a1.5 1.5 0 012-2l3 3",
+      print:"M6 8V3h12v5M6 17H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v7H6zM18 11h1"
+    };
+    Object.keys(Object.assign({},glyphs,custom)).forEach(function(id) {
+      var button = document.getElementById(id);
+      if (!button) return;
+      var svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+      svg.setAttribute("viewBox","0 0 24 24");
+      svg.setAttribute("class","verso-reader-icon");
+      svg.setAttribute("aria-hidden","true");
+      if (glyphs[id]) {
+        var use = document.createElementNS("http://www.w3.org/2000/svg","use");
+        use.setAttribute("href", cfg.iconSprite + "#" + glyphs[id]);
+        svg.appendChild(use);
+      } else {
+        var path = document.createElementNS("http://www.w3.org/2000/svg","path");
+        path.setAttribute("d",custom[id]);
+        svg.appendChild(path);
+      }
+      if (button.title) button.setAttribute("aria-label",button.title);
+      button.appendChild(svg);
+      button.classList.add("verso-native-icon");
+    });
+    var scrollbarToggle = document.getElementById("versoPdfScrollbars");
+    scrollbarToggle.setAttribute("aria-pressed",String(scrollbars));
+    scrollbarToggle.addEventListener("click",function(){
+      scrollbars = !scrollbars;
+      root.dataset.versoPdfScrollbars = scrollbars ? "show" : "hide";
+      scrollbarToggle.setAttribute("aria-pressed",String(scrollbars));
+      try { localStorage.setItem("verso-pdf-scrollbars",scrollbars ? "show" : "hide"); } catch (e) {}
+      if (ready && viewer.currentScaleValue === "page-fit") restorePage(viewer.currentPageNumber,true);
     });
     var qualitySelect = document.getElementById("versoPdfQuality");
     qualitySelect.value = quality;

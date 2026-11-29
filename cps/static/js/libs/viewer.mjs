@@ -11418,7 +11418,10 @@ class PDFViewer {
     }
     let newScale = this._currentScale;
     if (scaleFactor > 0 && scaleFactor !== 1) {
-      newScale = Math.round(newScale * scaleFactor * 100) / 100;
+      const precision = document.documentElement.classList.contains("verso-pdf") ? 1000 : 100;
+      newScale = Math.round(newScale * scaleFactor * precision) / precision;
+    } else if (steps && document.documentElement.classList.contains("verso-pdf")) {
+      newScale = Math.round(newScale * Math.pow(1.07, steps) * 1000) / 1000;
     } else if (steps) {
       const delta = steps > 0 ? DEFAULT_SCALE_DELTA : 1 / DEFAULT_SCALE_DELTA;
       const round = steps > 0 ? Math.ceil : Math.floor;
@@ -14004,6 +14007,13 @@ function webViewerWheel(evt) {
     if (isPinchToZoom && supportsPinchToZoom) {
       scaleFactor = PDFViewerApplication._accumulateFactor(pdfViewer.currentScale, scaleFactor, "_wheelUnusedFactor");
       PDFViewerApplication.updateZoom(null, scaleFactor, origin);
+    } else if (document.documentElement.classList.contains("verso-pdf")) {
+      // A mouse notch may report 120 pixels, which the stock viewer treats as
+      // four ticks rounded to 10% increments. Use bounded proportional zoom.
+      const divisor = deltaMode === WheelEvent.DOM_DELTA_LINE ? 3 :
+        deltaMode === WheelEvent.DOM_DELTA_PAGE ? 1 : 120;
+      const movement = Math.max(-1, Math.min(1, normalizeWheelEventDirection(evt) / divisor));
+      if (movement !== 0) PDFViewerApplication.updateZoom(null, Math.pow(1.07, movement), origin);
     } else {
       const delta = normalizeWheelEventDirection(evt);
       let ticks = 0;

@@ -252,6 +252,23 @@ def manage():
         state=state,mount_path=str(mount()),rows=rows,preview=preview,raw=raw,fmt=fmt)
 
 
+@newsstand.post("/manage/metadata")
+@user_login_required
+@admin_required
+def update_metadata():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="Expected an object containing issue edits."), 400
+    try:
+        with store.connect(db_path()) as db:
+            # Serialize changes across administrators and import/scan writers.
+            db.execute("BEGIN IMMEDIATE")
+            rows, count = store.edit_issues(db, data.get("edits"))
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    return jsonify(rows=rows, count=count)
+
+
 @newsstand.get("/metadata.csv")
 @user_login_required
 @admin_required

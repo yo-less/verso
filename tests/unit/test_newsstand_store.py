@@ -52,3 +52,34 @@ def test_duplicates_and_missing_mount(tmp_path):
         with pytest.raises(ValueError):
             store.scan(db,mount,"missing")
         assert len(store.catalogue(db,1)) == 1
+
+
+def test_inline_edits_atomic_and_preserved(tmp_path):
+    mount = tmp_path / "magazines"
+    pub = mount / "Example"
+    pub.mkdir(parents=True)
+    for name in ["Example - 1.pdf", "Example - 2.pdf"]:
+        (pub / name).write_bytes(b"%PDF")
+    with store.connect(tmp_path / "catalogue.db") as db:
+        store.scan(db, mount, "")
+        fields = ("publication", "issue", "year", "month", "label", "source")
+        rows = store.catalogue(db, 1)
+        def edit(row, **changes):
+            original = {field: row[field] for field in fields}
+            return {**original, "id":row["id"], "original":original, **changes}
+        first = edit(rows[0], year=2025, month=4, label="Spring")
+        bad = edit(rows[1], year=2025, month=14)
+        with pytest.raises(ValueError):
+            store.edit_issues(db, [first, bad])
+        assert all(r["year"] is None for r in store.catalogue(db, 1))
+        valid = edit(rows[1], publication="Renamed", issue="Special", year=2024, month=12)
+        result, count = store.edit_issues(db, [first, valid])
+        assert count == 2 and all(r["source"] == "manual" for r in result)
+        store.scan(db, mount, "")
+        saved = {r["id"]: r for r in store.catalogue(db, 1)}
+        assert saved[rows[1]["id"]]["publication"] == "Renamed"
+        assert saved[rows[0]["id"]]["label"] == "Spring"
+        with pytest.raises(ValueError):
+            store.edit_issues(db, [first])
+        current = saved[rows[0]["id"]]
+        assert store.edit_issues(db, [edit(current)])[1] == 0

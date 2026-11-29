@@ -34,10 +34,10 @@
   <link rel="manifest" href="{{ url_for('admin.branding_manifest') }}">
   <link rel="preload" href="{{ url_for('static', filename='fonts/geist-latin-wght-normal.woff2').split('?')[0] }}" as="font" type="font/woff2" crossorigin>
   <script src="{{ url_for('static', filename='js/theme-init.js') }}"></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='20261129-2') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/themes.css') }}">
   <script src="{{ url_for('static', filename='js/minimal-shell.js') }}"></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/minimal-shell.css', v='20261129-1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/minimal-shell.css', v='20261129-2') }}">
   {% block header %}{% endblock %}
 </head>
 <body class="page-{{ page or 'none' }}{% if bodyClass %} {{ bodyClass }}{% endif %}{% if branding.name == 'Verso' and not branding.assets %} verso-stock-brand{% endif %}{% if 'wordmark' in branding.assets and 'wordmark-dark' not in branding.assets %} verso-custom-light-wordmark{% endif %}"

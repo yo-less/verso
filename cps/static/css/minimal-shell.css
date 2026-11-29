@@ -176,7 +176,7 @@ html[data-verso-layout="minimal"][data-theme="dark"] {
   --cover-hover-light: rgba(255,255,255,.12);
   --cover-hover-depth: rgba(0,0,0,.35);
 }
-html[data-verso-layout="minimal"] :is(.book-card>a.cover,.detail-aside>.cover,.continue-card .cover) {
+html[data-verso-layout="minimal"] :is(.book-card>a.cover,.continue-card .cover) {
   transition: transform 250ms cubic-bezier(.2,.65,.3,1), box-shadow 250ms ease-out;
   transform-origin: center;
 }
@@ -187,7 +187,6 @@ html[data-verso-layout="minimal"] .minimal-feature-cover.cover {
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
   html[data-verso-layout="minimal"] .book-card:hover>a.cover,
   html[data-verso-layout="minimal"] .book-card>a.cover:hover,
-  html[data-verso-layout="minimal"] .detail-aside>.cover:hover,
   html[data-verso-layout="minimal"] .continue-card:hover .cover {
     transform: scale(1.02);
     box-shadow: var(--cover-shadow), 0 0 18px 3px var(--cover-hover-light), 0 7px 16px -7px var(--cover-hover-depth);
@@ -218,7 +217,7 @@ html[data-verso-layout="minimal"] .minimal-feature-cover.cover {
   }
 }
 @media (prefers-reduced-motion:reduce) {
-  html[data-verso-layout="minimal"] :is(.book-card>a.cover,.minimal-feature-cover.cover,.detail-aside>.cover,.continue-card .cover) {
+  html[data-verso-layout="minimal"] :is(.book-card>a.cover,.minimal-feature-cover.cover,.continue-card .cover) {
     transition: none;
   }
   html[data-verso-layout="minimal"] .book-card>a.cover:hover { transform:none; }
@@ -231,3 +230,6 @@ html[data-verso-layout="minimal"] .minimal-feature-cover.cover {
 html[data-verso-layout="minimal"] .page-newest .minimal-reading-room .minimal-home-books .book-card:has(:focus-visible)>a.cover {
   box-shadow: var(--cover-shadow), 0 0 18px 3px var(--cover-hover-light), 0 7px 16px -7px var(--cover-hover-depth);
 }
+
+/* The open book's own cover is a static detail, not a browsing target. */
+html[data-verso-layout="minimal"] .detail-aside>.cover { transform:none; transition:none; }
