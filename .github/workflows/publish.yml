@@ -16,7 +16,7 @@ concurrency:
 jobs:
   publish:
     if: github.ref == 'refs/heads/main' && github.repository == 'yo-less/verso'
-    runs-on: [self-hosted, linux, x64, arcon]
+    runs-on: [self-hosted, unraid, build, arcon]
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
