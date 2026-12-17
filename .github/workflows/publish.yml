@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.repository == 'yo-less/verso'
+    runs-on: [self-hosted, linux, x64, arcon]
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
@@ -35,3 +36,4 @@ jobs:
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --tag "$image:latest" --tag "$image:$GITHUB_SHA" --push .
           docker buildx imagetools inspect "$image:$GITHUB_SHA"
+          docker buildx imagetools inspect "$image:latest"
